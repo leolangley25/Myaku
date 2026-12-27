@@ -1,9 +1,9 @@
 /* Myaku — Today.
  *
- * The first screen answers four questions in order: where am I, which channel is
- * behind it, what is left to do today, and what to do about tonight. Each channel
- * is a door into its own page rather than a number to decode here, and each card
- * names the part pulling that channel the wrong way.
+ * The first screen opens with the lion and one step, because "what should I do" is the
+ * question a tired athlete actually has. Then what is left to log, where they are, and
+ * the channels behind it. Each channel is a door into its own page rather than a number
+ * to decode here, and each card names the part that moved it.
  *
  * A new athlete gets a different first answer — how close they are to a first
  * reading — because "Still Calibrating" on its own is a reason to close the app,
@@ -42,16 +42,14 @@
 
   function nextUnlock(progress) {
     const need = progress.weeksNeeded;
-    const weeks = Object.values(progress.channels).map((c) => c.weeks);
-    const best = Math.max(0, ...weeks);
-    if (best === 0) return "Start with any of the three below. Each one begins its own clock the day you first use it.";
-    const remaining = Math.max(1, need - best);
-    return `Your first reading arrives in about ${remaining} more week${remaining === 1 ? "" : "s"}, once one channel has ${need} weeks behind it.`;
+    const started = Object.values(progress.channels).filter((c) => c.weeks > 0);
+    if (!started.length) return "Start with any of the three below. Each one begins its own clock the day you first use it.";
+    const remaining = Math.max(1, Math.min(...started.map((c) => (c.needed || need) - c.weeks)));
+    return `Your first reading arrives in about ${remaining} more week${remaining === 1 ? "" : "s"}.`;
   }
 
   function renderLearning(progress) {
-    const need = progress.weeksNeeded;
-    const meter = (label, weeks) => {
+    const meter = (label, weeks, need = progress.weeksNeeded) => {
       const shown = Math.min(weeks, need);
       return `<div class="meter-row">
         <span class="meter-label">${M.esc(label)}</span>
@@ -64,61 +62,126 @@
     $("state-line").innerHTML = `
       <p class="title-1">Learning Your Normal</p>
       <p class="body" style="margin-top:10px;opacity:0.85;">
-        Myaku only ever compares you against yourself. A first reading needs four weeks: three to learn your normal,
-        and one to compare against it. Your readings below are real from the first day.
+        Myaku only ever compares you against yourself. Brain and Life need four weeks: three to learn your normal,
+        and one to compare against it. Body needs two, because how much a week usually moves is borrowed until yours is known.
+        Your readings below are real from the first day.
       </p>
-      ${meter("Body", progress.channels.autonomic.weeks)}
+      ${meter("Body", progress.channels.autonomic.weeks, progress.channels.autonomic.needed)}
       ${meter("Brain", progress.channels.cognitive.weeks)}
       ${meter("Life", progress.channels.psychological.weeks)}
       <p class="footnote" style="margin-top:16px;opacity:0.85;">${M.esc(nextUnlock(progress))}</p>`;
-    $("hero-dial").hidden = true;
     Motion.swapIn($("state-line"));
+  }
+
+  /* The first three weeks. Where the engine has nothing to name yet, Today shows
+     how far along the athlete is, what the next rung unlocks, and what Myaku can
+     already say from where they started. Setup is counted as the first rungs on
+     purpose: a task shown as underway is finished far more often than one that
+     starts from zero. */
+  function renderStart(start) {
+    const l = start.ladder;
+    const dayN = l.day >= 0 ? l.day + 1 : null;
+    // Matched by key: the next rung arrives as its own copy, not the same object.
+    const isNext = (r) => !!l.next && r.key === l.next.key;
+    $("state-line").innerHTML = `
+      <p class="eyebrow-small">${dayN ? (dayN <= 21 ? `Day ${dayN} Of 21` : "Still Building") : "Day One"}</p>
+      <p class="title-1">${dayN && dayN > 21 ? "Building Your Normal" : "Your First Three Weeks"}</p>
+      <p class="body" style="margin-top:10px;opacity:0.85;">
+        Myaku compares you only against yourself. Until it has about three weeks of your own history, it reads you against where you started, and says so.
+      </p>
+      <div class="spread" style="margin-top:16px;">
+        <span class="footnote secondary">${l.done} of ${l.total} done</span>
+        <span class="footnote secondary">${dayN && dayN <= 21 ? `${21 - dayN} days to go` : ""}</span>
+      </div>
+      <div class="ladder-bar" aria-hidden="true">${l.rungs.map((r) => `<span class="${r.done ? "on" : ""}"></span>`).join("")}</div>
+      <ol class="ladder-list" aria-label="Your First Three Weeks">${l.rungs.map((r) => `<li class="${r.done ? "done" : isNext(r) ? "next" : ""}">
+        <span class="ladder-mark" aria-hidden="true">${r.done ? ICON.tick : ""}</span>
+        <span class="row-main">
+          <span class="row-title">${M.esc(r.title)}${r.done ? '<span class="sr-only"> (done)</span>' : ""}</span>
+          ${isNext(r) && r.how ? `<span class="row-sub">${M.esc(r.how)}</span>` : ""}
+        </span>
+        ${isNext(r) && r.href ? `<a class="btn btn-tinted btn-sm" href="${r.href}">Start</a>` : ""}
+      </li>`).join("")}</ol>`;
+    Motion.swapIn($("state-line"));
+  }
+
+  function renderFirstWeek(start) {
+    const w = start && start.firstWeek;
+    $("first-week-section").hidden = !w;
+    if (!w) return;
+    const COLORS = { autonomic: "var(--ch-auto)", cognitive: "var(--ch-cog)", psychological: "var(--ch-psy)" };
+    $("first-week-title").textContent = w.title;
+    $("first-week-range").textContent = `${M.prettyDate(w.from)} to ${M.prettyDate(w.to)}${w.complete ? "." : ", still filling in."}`;
+    $("first-week-rows").innerHTML = w.sections.length
+      ? w.sections.map((sec) => `<div class="row" style="align-items:flex-start;">
+          <span class="intro-dot" style="background:${COLORS[sec.channel]};margin-top:7px;" aria-hidden="true"></span>
+          <span class="row-main"><span class="row-title">${M.esc(sec.title)}</span><span class="row-sub">${M.esc(sec.line)}</span></span>
+        </div>`).join("")
+      : `<div class="row"><span class="row-main"><span class="row-sub">Nothing logged in your first days yet.</span></span></div>`;
+    $("first-week-sharpen").textContent = w.sharpen;
+  }
+
+  function renderFound(start) {
+    const found = (start && start.discoveries) || [];
+    $("found-section").hidden = !found.length;
+    $("found-rows").innerHTML = found.map((line) => `<div class="row" style="align-items:flex-start;">
+      <span class="row-main"><span class="row-sub" style="color:var(--on-surface);">${M.esc(line)}</span></span>
+    </div>`).join("");
   }
 
   function renderState(d) {
     const s = d.state;
+    /* A week with a channel missing is not a reading at all, so it says what to
+       log rather than how far to trust a pattern it has not named. */
+    const waiting = s.key === "waiting";
     $("state-line").innerHTML = `
       <p class="title-1">${M.esc(s.name)}</p>
       <p class="body" style="margin-top:10px;opacity:0.85;">${M.esc(s.detail)}</p>
       <div class="hstack" style="margin-top:16px;flex-wrap:wrap;gap:12px;">
-        ${M.pill(M.confidenceLabel(d.confidence), s.tone)}
+        ${M.pill(waiting ? "Incomplete Week" : M.confidenceLabel(d.confidence), s.tone)}
         <a class="inline-link" href="method.html#patterns">What Patterns Mean</a>
       </div>
-      <p class="footnote secondary" style="margin-top:8px;">${M.esc(M.confidenceSentence(d.confidence))}</p>
-      ${s.guidance && s.guidance.length
-        ? `<p class="guidance-title">Things That Might Help</p>
-           <ul class="guidance">${s.guidance.map((g) => `<li>${M.esc(g)}</li>`).join("")}</ul>`
-        : ""}`;
+      ${waiting ? "" : `<p class="footnote secondary" style="margin-top:8px;">${M.esc(M.confidenceSentence(d.confidence))}</p>`}`;
     Motion.swapIn($("state-line"));
     $("support-section").hidden = !s.support;
-    renderDial(d);
   }
 
-  /* All three channels on one dial. Markers bunched at the top is a week where
-     everything agrees; markers pulled apart is exactly the disagreement the
-     model exists to find, visible before a word of it is read. */
-  function renderDial(d) {
-    const host = $("hero-dial");
-    const channels = Object.entries(M.CHANNELS).map(([key, meta]) => ({
-      key, label: meta.label, color: meta.color, z: (d.channels[key] || {}).z,
-    }));
-    const known = channels.filter((c) => c.z != null);
-    host.hidden = !known.length;
-    if (!known.length) return;
+  /* ---------------- the lion and the one step ---------------- */
 
-    const furthest = [...known].sort((a, b) => b.z - a.z)[0];
-    const allTypical = known.every((c) => Math.abs(c.z) < d.thresholds.notable);
-    Channel.dial(host, {
-      markers: channels, thresholds: d.thresholds, size: 224, word: true,
-      value: allTypical ? "Typical" : Explain.band(furthest.z, d.thresholds).short,
-      label: allTypical ? "All Three Channels" : `Furthest Out · ${furthest.label}`,
+  /* One sentence per part, from the same place the channel cards take theirs. */
+  function lionDetails(d) {
+    const out = {};
+    const part = { body: "autonomic", brain: "cognitive", life: "psychological" };
+    Object.entries(part).forEach(([name, key]) => {
+      const ch = (d && d.channels[key]) || {};
+      if (ch.z == null || ch.current === false) return;
+      const top = Channel.topPart(key, ch.parts, d.thresholds);
+      out[name] = top ? top.worse : Explain.channelSentence(key, ch.z, d.thresholds);
     });
-    host.insertAdjacentHTML("beforeend", `<div class="dial-legend">${channels.map((c) => `
-      <span class="dial-legend-item" style="color:${c.color}">
-        <span class="dial-dot" style="background:${c.color}"></span>
-        <span style="color:var(--on-surface-variant)">${c.label} · ${Explain.band(c.z, d.thresholds).short}</span>
-      </span>`).join("")}</div>
-      <p class="footnote secondary dial-help">The top of the dial is typical for you. Further right is worse than usual, and further left is better.</p>`);
+    return out;
+  }
+
+  async function renderCoach(d) {
+    let plan;
+    try {
+      plan = await M.api("/api/plan/today");
+    } catch {
+      $("step").innerHTML = '<p class="step-how">Your step could not be loaded just now, so try again shortly.</p>';
+      return;
+    }
+    const lion = Lion.mount($("lion"), { levels: plan.lion, details: lionDetails(d) });
+    Coach.step($("step"), plan, { onPick: lion.nod, waiting: d && d.state && d.state.key === "waiting" ? d.state.guidance : null });
+
+    const follow = $("follow-card");
+    $("follow-section").hidden = !(plan.followUp || plan.win);
+    if (plan.followUp) Coach.followUp(follow, plan.followUp);
+    else if (plan.win) Coach.win(follow, plan.win);
+
+    const drawExperiment = (e) => {
+      $("experiment-section").hidden = !e;
+      if (e) Coach.experiment($("experiment-card"), e, { compact: true, onChange: () => M.api("/api/plan/today").then((p) => drawExperiment(p.experiment)).catch(() => {}) });
+    };
+    drawExperiment(plan.experiment);
   }
 
   /* ---------------- getting started ---------------- */
@@ -164,24 +227,33 @@
     return windowStart && latest < windowStart ? latest : null;
   }
 
-  function renderChannels(d) {
+  /* A channel the engine cannot read yet shows its early reading instead: this
+     week against where the athlete started, or their first values. */
+  function renderChannels(d, start) {
     const el = $("channel-cards");
+    const early = (start && start.early) || {};
     el.innerHTML = Object.entries(M.CHANNELS)
       .map(([key, meta]) => {
         const ch = d.channels[key] || {};
-        const b = Explain.band(ch.z, d.thresholds);
+        const e = early[key];
+        const useEarly = ch.z == null && e && e.status !== "none";
+        const b = Explain.channelBand(key, ch.z, d.thresholds);
+        const untouched = ch.z == null && !(ch.points || []).length && (!e || e.status === "none");
+        const word = useEarly ? (e.status === "early" ? e.word : "First Readings") : untouched ? "Not Started" : b.word;
         const top = Channel.topPart(key, ch.parts, d.thresholds);
         const stale = staleSince(ch, d.anchor);
-        const sub = ch.z == null
-          ? "Not enough history to compare yet."
-          : stale
-            ? `Nothing new in seven days, so this is from the week starting ${M.prettyDate(stale)}.`
-            : top ? top.worse : Explain.channelSentence(key, ch.z, d.thresholds);
-        return `<a class="channel-card" href="${PAGES[key]}" aria-label="${M.esc(meta.label)}: ${M.esc(b.word)}. ${M.esc(sub)}">
+        const sub = useEarly
+          ? `${e.line}${e.status === "early" ? " Early reading." : ""}`
+          : ch.z == null
+            ? "Nothing logged yet. Start this channel from the list above."
+            : stale
+              ? `Nothing new in seven days, so this is from the week starting ${M.prettyDate(stale)}.`
+              : top ? top.worse : Explain.channelSentence(key, ch.z, d.thresholds);
+        return `<a class="channel-card" href="${PAGES[key]}" aria-label="${M.esc(meta.label)}: ${M.esc(word)}. ${M.esc(sub)}">
           <span class="channel-card-ring" aria-hidden="true">${M.ring(ch.z, meta.color, 60)}</span>
           <span class="channel-card-main">
             <span class="channel-card-label" style="color:${meta.color}">${meta.label} <span class="channel-card-source">· ${SOURCE_OF[key]}</span></span>
-            <span class="channel-card-word">${M.esc(b.word)}</span>
+            <span class="channel-card-word${useEarly && e.tone ? " tone-" + e.tone : ""}">${M.esc(word)}</span>
             <span class="channel-card-sub">${M.esc(sub)}</span>
           </span>
           <span class="chevron" aria-hidden="true"></span>
@@ -192,10 +264,11 @@
     M.animateRings(el);
 
     $("rings-note").textContent = {
-      calibrating: "Each gauge fills in once its channel has three earlier weeks to compare against.",
+      calibrating: "Early readings compare this week with where you started. Body fills in from its second week, and Brain and Life after about three weeks of your own.",
       provisional: "Each gauge shows your last seven days against your normal, and early readings can still shift.",
-      established: "Each gauge shows your last seven days against your own normal. The top is typical, right is worse, and left is better.",
-    }[d.confidence];
+      established: "Each gauge shows your last seven days against your own normal. The top is typical, and further right means more strain.",
+      paused: "Nothing new has arrived in the last seven days, so each gauge shows the last week it had.",
+    }[d.confidence] || "";
   }
 
   /* The gaps, which are the only thing here that no single-channel app can
@@ -218,10 +291,8 @@
 
   /* ---------------- today ---------------- */
 
-  /* The first thing on the page is the one thing to do next. The full list of
-     daily tasks used to sit two and a half screens down, under the dial, the
-     guidance, the channels and the disagreements, so the app's own daily loop
-     was the hardest thing in it to find. */
+  /* What feeds the channels, straight after the step. Quieter than the step, since a
+     day with nothing logged is still a day worth helping with. */
   async function renderActions(progress) {
     const journal = await M.api("/api/journal?date=" + M.todayKey()).catch(() => ({}));
     const w = progress.thisWeek;
@@ -490,15 +561,23 @@
     renderSqueeze();
 
     try {
-      const [d, progress] = await Promise.all([M.api("/api/divergence"), M.api("/api/progress")]);
+      const [d, progress, start] = await Promise.all([
+        M.api("/api/divergence"), M.api("/api/progress"), M.api("/api/start").catch(() => null),
+      ]);
       if (d.state) renderState(d);
+      else if (start) renderStart(start);
       else renderLearning(progress);
-      renderChecklist(progress);
-      renderChannels(d);
+      renderCoach(d);
+      /* The ladder covers what the old checklist did, so it only shows without one. */
+      if (!start) renderChecklist(progress);
+      renderFirstWeek(start);
+      renderFound(start);
+      renderChannels(d, start);
       renderGaps(d);
       renderActions(progress);
     } catch {
       $("state-line").textContent = "Your channels could not be loaded just now, so try again shortly.";
+      renderCoach(null);
     }
 
     refreshStaleSources(me);

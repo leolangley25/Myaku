@@ -421,3 +421,153 @@ entries was rewritten. And a paper cited for answer labels stretching with each 
 reference had in fact found little such effect, so it was dropped.
 
 **Skills:** Research Verification, Technical Writing, Testing
+
+## 10/3/2026
+
+### An iPhone Pass, And A Pattern That Outlived Its Data
+
+Swept every page at iPhone width, signed in and as a brand-new account, ahead of testing on a
+real phone. The worst finding was in the model rather than the interface: a channel that had
+gone quiet still had its last reading used to name the week, so Trends called a week Head Under
+Strain with no reaction test in it. Patterns are now named only from channels with something in
+the last seven days, held weeks have to run straight into the current one, and a quiet channel
+produces Waiting On Brain, with what to log, instead of a guess.
+
+The rest were the small things a phone exposes. The Ask box was 15 pixels, which makes iOS
+zoom the whole page on tap. The sticky header ignored the status bar, so on a home-screen
+install titles would have slid under the clock. Three tap targets were too small, two sliders
+overflowed by four pixels, and the copy that said "on this computer" would have been wrong when
+read on a phone. Setup also promised that the normal-week answers set a day-one reference point,
+which nothing in the model used, so the copy now says what actually happens.
+
+**Skills:** Mobile QA, Debugging, Statistical Modeling
+
+## 10/5/2026
+
+### The First Three Weeks
+
+A new athlete used to spend a month looking at Still Learning, because a pattern needs three
+weeks of their own history. Setup now gives results back on day one: how far sleep shifts
+between busy and free days, a sleep difficulty score from the Athlete Sleep Screening
+Questionnaire with its published bands, and a normal day placed on the check-in's own square.
+That normal day becomes the Life channel's starting reference, which setup used to collect and
+then never read.
+
+From there every log answers back. A check-in says how the day compared with a normal one, and
+the first reaction tests build toward a starting range, since repeating the test does not change
+the score. From two days in a week, each channel shows an early reading against a blend of the
+starting point and the athlete's own days, with the starting point counted as seven days of
+evidence so it fades as their own data arrives, the way the athlete biological passport moves
+from population limits to individual ones. A first-week report arrives around day seven, findings
+in the athlete's own data appear once each side has three days, and a nine-rung ladder on Today
+counts setup as already done.
+
+Setup itself was rebuilt around this: nine steps, a check-in moment tied to something the athlete
+already does and repeated in the reminder, and About You reopening the same flow with every
+answer filled in.
+
+**Skills:** Product Design, Behavioral Science, Statistical Modeling
+
+### Setup Without Editing Files
+
+Connecting a Fitbit Air needs an OAuth client from Google, which used to mean editing .env and
+restarting. Data Sources now walks through the Google Cloud steps with links, the exact redirect
+address to copy, and fields for the key, which is sealed on disk and can only be saved from a
+browser on the computer running Myaku. Getting onto an iPhone is one command, npm run phone, which
+opens a Cloudflare tunnel, prints a code to scan, and shows the same code in the app.
+
+**Skills:** Developer Experience, Security, Mobile
+
+## 10/8/2026
+
+### Checking The Wearable Connections Against The Documentation
+
+The Google Health connection had been written from the field names alone. Read against the v4
+discovery document and Google's own example responses, it would have imported nothing: whole
+numbers arrive as strings ("407"), so every sleep total and resting heart rate was skipped. Time
+in bed is minutesInSleepPeriod, there is no efficiency field (Google computes it as asleep over
+in bed, which is now done here), and a night often comes as a UTC instant with its offset beside
+it rather than as a civil time. Naps and sessions still being processed are left out, a date
+filter keeps a routine sync to a page or two, and if Google refuses the filter the list is
+fetched once without it. When Google ends a connection the card now says so in plain words and
+offers Connect Again, and an account that has never opened the Google Health app is named as
+such. A test now runs the whole connection against a stand-in for Google: consent, the code
+exchange with its verifier, the first sync reaching the Body channel, a refresh, a refused
+refresh, and connecting again.
+
+The Apple Health import now takes export.zip as the Health app shares it. The zip is about a
+tenth the size of the XML, which matters because Cloudflare caps a single upload through the
+phone tunnel at 100 MB. The archive's central directory says where export.xml starts, so it is
+saved to a temporary file, streamed out, and deleted. A three-year export of 412 MB imported in
+under two seconds. Sleep is now built from each source's own sessions: a whole-night record with
+stages written over it counts once, an afternoon nap no longer joins the night, and efficiency
+uses the same device's awake and in-bed time instead of dividing a watch's sleep by a phone's
+bedtime schedule.
+
+### The Borrowed Spread
+
+Body used to wait four weeks before it could be read, because a person's spread needs three
+earlier weeks. Measured in LifeSnaps with the engine's own seven-day windows, how far a weekly
+average usually moves is much more alike between people than the level is, and from two to four
+weeks a person's own spread is a worse guess at their real one than the population's. Body now
+borrows that spread, counted as four weeks of the athlete's own, and reads from its second week.
+Replayed week by week over the same people, it named a pattern on ordinary weeks about as rarely
+as before and caught a two-week worsening about twice as often.
+
+Most of that gain came from the floor. Four percent of the level is more than most people's usual
+weekly movement in resting heart rate (2 percent) and several times it for sleep efficiency (under
+1 percent), so real changes in both were being flattened. Body's floor is now half the borrowed
+spread. Brain and Life keep the old rules, since there is no comparable data to check them against.
+
+## 12/26/2026
+
+### From A Reading To A Step
+
+Until now Myaku named a pattern and left the athlete to work out what to do with it. It now
+offers one step a day, chosen from the data that moved. Twelve rules read the three channels,
+sleep, the calendar, and the check-ins, and the most pressing one that fits picks the subject.
+Each step shows the numbers behind it, two or three choices, how strong the research is, and the
+study it comes from. The next day it asks whether it got done, and the reading it was aimed at is
+compared with the week before.
+
+The structure is a just-in-time adaptive intervention, the design used in mobile health trials.
+Which step comes first is learned per person with Thompson sampling, starting from a weight set by
+the strength of the evidence. Three limits keep it quiet: one step a day, four ordinary ones a
+week, and a two-day pause after three in a row are passed on. An ordinary week gets nothing.
+
+The research shaped the wording as much as the logic. More than a third of feedback interventions
+made performance worse in Kluger and DeNisi's review, and people with insomnia felt worse all day
+after an invented poor sleep score. So a step describes the week and never the person, and no
+night is called a bad one. Tests render every line the coach can say and fail on a verdict word.
+
+### Experiments And Research Mode
+
+An athlete can test one change on themselves. The ten-day version pairs the days and lets a coin
+pick which day of each pair is on, then checks the result against every other way the coin could
+have landed. The What Works page keeps the record, with skipped steps counted beside finished ones
+because hard weeks often ease by themselves. When an experiment and the daily record disagree, it
+says the results are mixed.
+
+Research Mode leaves about three eligible days in ten blank, chosen by chance. That makes the app
+a small micro-randomized trial of its own suggestions, with a CSV export. Steps about held strain,
+harsh self-talk, or losing the reasons for playing are never left out. None of this has been tested
+in athletes yet, and the Method page says so.
+
+### The Lion
+
+The dial on Today is now a lion drawn from the same thresholds the engine uses. Its body is Body,
+its head and mane are Brain, the pack it carries is Life, and the hill in front of it is the week
+ahead. Tapping a part explains it, and one button shows an ordinary week for comparison.
+
+### Light And Dark
+
+The interface was redrawn around two themes that share one set of tokens, with a button on every
+page and a setting under More. The reaction test looks identical in both, since a different screen
+could shift reaction times and break the comparison with earlier tests. Every page was opened at
+phone width in both themes and checked by script for contrast, sideways scrolling, and errors.
+
+### Fixes Along The Way
+
+A channel in its first raised week is now mentioned, where the page used to call a body recovered
+while its own card said otherwise. The not-found page lost its styling at nested addresses. The
+copy checker now reads screen reader labels and the coach's lines as well.

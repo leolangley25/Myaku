@@ -20,7 +20,7 @@
   ];
 
   const WHERE = {
-    local: "Answers come from a model on this computer. Your readings never leave it, and no company sees them.",
+    local: "Answers come from a model running on the same computer as Myaku. Your readings never go to an outside company.",
     anthropic: "Asking sends a summary of your readings to Anthropic, the company that makes the model. Your journal, your name and your email are never included.",
     none: "No model is set up on this server, so the assistant shows you the reading itself rather than an answer.",
   };
@@ -41,7 +41,7 @@
 
   function renderEngine() {
     $("engine-pill").innerHTML = engine.onDevice
-      ? M.pill("On This Device", "good")
+      ? M.pill("Private Model", "good")
       : engine.provider === "anthropic"
         ? M.pill("Sent To Anthropic", "info")
         : M.pill("No Model", "warn");
@@ -50,7 +50,7 @@
       ? "Switched off. Turn it on from the settings button."
       : engine.model
         ? engine.onDevice
-          ? `${engine.model}, running on this computer.`
+          ? `${engine.model}, running alongside Myaku.`
           : `${engine.model}, answering from a summary of your readings.`
         : "No model is set up, so you will see the reading itself.";
 
@@ -125,7 +125,7 @@
 
     busy = true;
     $("send").disabled = true;
-    setStatus("", engine.onDevice ? "Thinking on this computer, which can take a moment." : "Reading your pages.");
+    setStatus("", engine.onDevice ? "Thinking, which can take a moment on a small model." : "Reading your pages.");
 
     turns.push({ role: "user", content: question });
     turns.push({ role: "assistant", pending: true });
@@ -140,7 +140,7 @@
       turns.push({
         role: "assistant",
         content: r.answer,
-        note: r.onDevice ? "Answered on this device." : r.model ? "Answered from your own readings." : "",
+        note: r.onDevice ? "Answered by the private model." : r.model ? "Answered from your own readings." : "",
       });
       setStatus("", "");
     } catch (err) {

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Myaku — Brain</title>
-  <meta name="theme-color" content="#060708" />
+  <meta name="theme-color" content="#0f1113" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -14,7 +14,8 @@
   <meta name="apple-mobile-web-app-title" content="Myaku" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@600;800&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" />
   <link rel="stylesheet" href="css/app.css" />
 </head>
 <body>
@@ -29,7 +30,7 @@
       <div class="card">
         <div class="card-title">Last Seven Days</div>
         <div id="channel-state" aria-live="polite">Loading your reaction tests.</div>
-        <div class="driver-axis" id="driver-axis" aria-hidden="true"><span>Better Than Usual</span><span>Worse Than Usual</span></div>
+        <div class="driver-axis" id="driver-axis" aria-hidden="true"><span>Less Strained</span><span>More Strained</span></div>
         <div class="drivers" id="drivers"></div>
         <div class="body-chart" id="channel-chart" role="img" aria-label="Brain Channel By Week"></div>
         <p class="footnote secondary" id="channel-note" style="margin-top:10px;"></p>
@@ -47,7 +48,7 @@
       <div class="section-header">Last Seven Days</div>
       <div class="card">
         <div class="tiles" id="week-tiles"></div>
-        <div class="meter" id="week-meter" style="margin-top:16px;" role="progressbar" aria-label="Tests In The Last Seven Days" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><span style="width:0%"></span></div>
+        <div class="meter" id="week-meter" style="margin-top:16px;" role="progressbar" aria-label="Tests in the last seven days." aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><span style="width:0%"></span></div>
         <p class="finding" id="week-finding"></p>
         <p class="footnote secondary" id="week-precision"></p>
         <p class="footnote secondary" style="margin-top:6px;">A lapse is a response slower than 355 milliseconds, the moment attention drifts.</p>
@@ -57,7 +58,7 @@
     <section class="section" id="sessions-section" hidden>
       <div class="section-header">Every Test</div>
       <div class="card">
-        <div class="body-chart" id="sessions-chart" role="img" aria-label="Your Reaction Tests Over Two Months" style="margin-top:0;"></div>
+        <div class="body-chart" id="sessions-chart" role="img" aria-label="Your reaction tests over two months." style="margin-top:0;"></div>
         <div class="legend">
           <span class="legend-item"><span class="legend-swatch point" style="background:var(--ch-cog);opacity:1;"></span>One Test</span>
           <span class="legend-item"><span class="legend-swatch ring"></span>Soon After Caffeine</span>

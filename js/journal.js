@@ -29,6 +29,10 @@
       tone: "var(--ch-cog)",
       icon: '<circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12z" fill="none" stroke="currentColor" stroke-width="1.8"/>',
     },
+    teammate: {
+      tone: "var(--ch-psy)",
+      icon: '<circle cx="8.5" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16.5" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 19c.5-5 10.5-5 11 0m1.5-4.5c3-.6 5 1.2 5.500 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    },
     good: {
       tone: "var(--green)",
       icon: '<path d="m12 4 2.3 5 5.4.6-4 3.7 1.1 5.3L12 15.9 7.2 18.6l1.1-5.3-4-3.7 5.4-.6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
@@ -471,7 +475,7 @@
         <button type="button" class="btn btn-tinted" id="reading-fix">Fix Something</button>
         <button type="button" class="btn btn-gray" id="reading-leave">${left ? "Count This One" : "Leave This One Out"}</button>
       </div>
-      <p class="footnote secondary" style="margin-top:10px;">Read on this computer${entry.read_model && entry.read_model !== "you" ? ` by ${M.esc(entry.read_model)}` : ""}. Nothing was sent anywhere. <a class="inline-link" href="life.html#writing-section">See What Your Writing Says</a></p>`);
+      <p class="footnote secondary" style="margin-top:10px;">Read by ${entry.read_model && entry.read_model !== "you" ? M.esc(entry.read_model) : "Myaku's own model"}, on the same computer as Myaku. Nothing went to an outside service. <a class="inline-link" href="life.html#writing-section">See What Your Writing Says</a></p>`);
 
     $("reading-fix").addEventListener("click", () => {
       editing = true;
@@ -547,7 +551,7 @@
      saving feel slow. The first read after the model has been idle can take a
      while longer, because it has to load first. */
   async function readSaved(date) {
-    renderReadingWait("Reading it on this computer. Nothing leaves it.");
+    renderReadingWait("Reading it now. Nothing goes to an outside service.");
     try {
       const r = await M.api("/api/journal/read", { method: "POST", body: { date } });
       if (r.reading) {
@@ -556,7 +560,7 @@
         Motion.swapIn($("reading-card"));
         load();
       } else if (r.reason === "offline") {
-        readingShell(`<p class="body">No model is running on this computer right now, so this entry will be read once one is. Your save is safe either way.</p>`);
+        readingShell(`<p class="body">The reading model is not running right now, so this entry will be read once it is. Your save is safe either way.</p>`);
       } else {
         $("reading-section").hidden = true;
       }
@@ -571,7 +575,7 @@
     {
       id: "words",
       title: "Read My Entries",
-      sub: "A model running on this computer reads each entry for mood, pressure, and what it was about, and adds that to your Life channel. Nothing is sent anywhere, and you can see and fix everything it takes.",
+      sub: "A model running alongside Myaku, not an online AI service, reads each entry for mood, pressure, and what it was about, and adds that to your Life channel. Nothing goes to an outside company, and you can see and fix everything it takes.",
     },
     {
       id: "rating",
@@ -586,7 +590,7 @@
   ];
 
   const LEVEL_SUB = {
-    words: "Each entry is read on this computer, and what it took counts toward your Life channel alongside your check-ins.",
+    words: "Each entry is read by the model running alongside Myaku, and what it took counts toward your Life channel alongside your check-ins.",
     rating: "The grid under each entry counts toward your Life channel. The words are never read.",
     off: "Your journal stays out of your Life channel entirely.",
   };
@@ -601,8 +605,8 @@
 
   function engineLine() {
     return readerInfo.available
-      ? `A model is running on this computer (${readerInfo.model}), so reading works right now.`
-      : "No model is running on this computer right now. Entries will wait, unread, until one is.";
+      ? `The reading model (${readerInfo.model}) is running, so reading works right now.`
+      : "The reading model is not running right now. Entries will wait, unread, until it is.";
   }
 
   function renderConsentOptions() {
@@ -671,7 +675,7 @@
     try {
       for (;;) {
         status.className = "status-line";
-        status.textContent = total ? `Read ${total} so far. Still going.` : "Reading on this computer. Nothing leaves it.";
+        status.textContent = total ? `Read ${total} so far. Still going.` : "Reading now. Nothing goes to an outside service.";
         const r = await M.api("/api/journal/read-back", { method: "POST" });
         total += r.read;
         if (r.offline || !r.remaining || !r.read) {
@@ -681,7 +685,7 @@
       }
       status.className = offline ? "status-line error" : "status-line ok";
       status.textContent = offline
-        ? "No model is running on this computer right now, so nothing could be read."
+        ? "The reading model is not running right now, so nothing could be read."
         : `Done. Read ${total} entr${total === 1 ? "y" : "ies"}, and your Life channel now includes them.`;
     } catch (err) {
       status.className = "status-line error";
@@ -705,7 +709,7 @@
         body: { date, content, mode, valence: point.x, arousal: point.y, domains: [...domains] },
       });
       stopTimer();
-      setStatus("ok", level === "words" ? "Saved. Only this computer reads it." : "Saved. Nobody reads it but you.");
+      setStatus("ok", level === "words" ? "Saved. Only Myaku's own model reads it." : "Saved. Nobody reads it but you.");
       renderEntryInsight(r.insight);
       editing = false;
       if (r.toRead) readSaved(date);
@@ -721,6 +725,15 @@
   /* ---------------- load ---------------- */
 
   function renderSuggestion(data) {
+    /* A step from Today opens on the prompt it asked for. */
+    const asked = prompts.find((x) => x.id === new URLSearchParams(location.search).get("mode"));
+    if (asked && !$("entry").value.trim()) {
+      $("suggestion-line").textContent = `From your step today: ${asked.name}.`;
+      mode = asked.id;
+      renderRail();
+      renderWriter();
+      return;
+    }
     const s = data.suggestion;
     const m = s && prompts.find((x) => x.id === s.mode);
     if (!m) return;

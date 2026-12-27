@@ -17,8 +17,15 @@ async function postForm(url, params) {
     /* some providers answer errors in plain text */
   }
   if (!res.ok) {
-    const err = new Error(data.error_description || data.error || `The provider rejected the token request with status ${res.status}`);
+    /* invalid_grant is how a provider says a refresh token is finished: revoked,
+       or past the seven days Google allows an app still in Testing. Its own wording
+       ("Token has been expired or revoked.") says nothing about what to do next. */
+    const err = new Error(
+      data.error === "invalid_grant" ? "The connection ended, so connect again" :
+      data.error_description || data.error || `The provider rejected the token request with status ${res.status}`
+    );
     err.status = res.status;
+    err.reason = data.error || null;
     throw err;
   }
   return data;
@@ -29,12 +36,23 @@ async function getJson(url, accessToken) {
     headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
   });
   if (!res.ok) {
+    /* Google explains a refusal in error.details[].reason, such as ACCOUNT_NOT_LINKED,
+       and the provider module turns a known reason into words. */
+    let reason = null;
+    try {
+      const e = (await res.json()).error || {};
+      reason = ((e.details || []).find((d) => d && d.reason) || {}).reason || e.status || null;
+    } catch {
+      /* not JSON */
+    }
     const err = new Error(
       res.status === 401 ? "The connection has expired" :
+      res.status === 403 ? "Access was refused, so connect again and allow everything on the consent screen" :
       res.status === 429 ? "The provider is rate limiting requests, so try again later" :
       `The provider returned status ${res.status}`
     );
     err.status = res.status;
+    err.reason = reason;
     throw err;
   }
   return res.json();

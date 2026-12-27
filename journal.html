@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Myaku — Journal</title>
-  <meta name="theme-color" content="#060708" />
+  <meta name="theme-color" content="#0f1113" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -14,7 +14,8 @@
   <meta name="apple-mobile-web-app-title" content="Myaku" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@600;800&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" />
   <link rel="stylesheet" href="css/app.css" />
 </head>
 <body>
@@ -52,7 +53,7 @@
       <section class="section">
         <div class="section-header" id="rail-header">Pick Tonight's Prompt</div>
         <p class="footnote secondary" id="suggestion-line" style="padding:0 4px 8px;"></p>
-        <div class="prompt-rail" id="prompt-rail" role="group" aria-label="Kinds of entry"></div>
+        <div class="prompt-rail" id="prompt-rail" role="group" aria-label="Kinds Of Entry"></div>
 
         <div class="card writer" id="writer">
           <p class="writer-prompt" id="mode-prompt"></p>
@@ -150,7 +151,7 @@
           <details class="howto">
             <summary>How Reading Works</summary>
             <div class="howto-body">
-              <p>The model runs on this computer through Ollama. Your entry goes from this app to that model and nowhere else, and there is no fallback to an online service, so when no model is running an entry simply waits.</p>
+              <p>The model runs through Ollama on the same computer as Myaku. Your entry goes from Myaku to that model and nowhere else, and there is no fallback to an online service, so when no model is running an entry simply waits.</p>
               <p>It is asked for the same things your check-in asks: how the day felt, how much was being asked of you, whether it was your call, what it was about, and whether any of the three burnout signs came up. You see exactly what it took and can change any of it, or leave an entry out.</p>
               <p>A model reading tone from writing agrees with what people report only loosely from day to day, so this counts for half as much as the answers you give directly. It describes the writing, never the writer.</p>
             </div>

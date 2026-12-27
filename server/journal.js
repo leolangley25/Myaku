@@ -71,6 +71,15 @@ const MODES = [
     evidence: "Self-distanced reflection lowers distress and later rumination compared with writing from inside it.",
   },
   {
+    id: "teammate",
+    name: "To A Teammate",
+    lead: "Your week, told to somebody you like.",
+    prompt: "A teammate had exactly your week and is hard on themselves about it. What would you tell them?",
+    why: "For the nights when everything you write is about what you got wrong. Read it back as if it were meant for you.",
+    minutes: 5,
+    evidence: "Women athletes who practised this for a week were less self-critical a month later (Mosewich 2013).",
+  },
+  {
     id: "good",
     name: "Three Good Things",
     lead: "Three that went well, and your part in them.",

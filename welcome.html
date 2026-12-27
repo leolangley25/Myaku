@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Myaku — Setup</title>
-  <meta name="theme-color" content="#060708" />
+  <meta name="theme-color" content="#0f1113" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -14,17 +14,18 @@
   <meta name="apple-mobile-web-app-title" content="Myaku" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@600;800&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" />
   <link rel="stylesheet" href="css/app.css" />
 </head>
 <body style="padding-bottom:0;">
   <div class="screen" style="max-width:520px;">
     <header class="nav-large" style="padding-top:6vh;">
       <div class="steps" id="steps" aria-hidden="true"></div>
-      <div class="eyebrow" id="step-count">Step One Of Eight</div>
+      <div class="eyebrow" id="step-count">Step One Of Nine</div>
     </header>
 
-    <!-- 1. What this is -->
+    <!-- 1. What this is, and the promises that come with it -->
     <div class="step" data-step="0">
       <h1 class="large-title">Welcome To Myaku</h1>
       <p class="nav-sub">Most apps only look at your body. Burnout starts in more places than that.</p>
@@ -43,76 +44,31 @@
             <span><strong>Life.</strong> <span class="secondary">A short check-in about how your days are actually landing.</span></span>
           </div>
         </div>
-        <p class="body" style="margin-top:18px;">
-          Myaku watches for the moments these three disagree, like a recovered body with a strained head. Those are the
-          patterns a single score hides.
-        </p>
-        <p class="footnote secondary" style="margin-top:12px;">Setup takes about four minutes, and every step after this one can be skipped.</p>
-      </section>
-    </div>
-
-    <!-- 2. Who you are -->
-    <div class="step" data-step="1" hidden>
-      <h1 class="large-title">Who Is Using This</h1>
-      <p class="nav-sub">The three channels are the same for everyone. What changes is the calendar around them.</p>
-      <section class="section">
-        <div class="option-list" id="audience-options"></div>
-        <p class="footnote secondary" style="margin-top:14px;padding:0 4px;">
-          Myaku gives the most to someone in a full season with a team schedule, and it still works for anyone training
-          seriously. You can change this later in About You.
-        </p>
-      </section>
-    </div>
-
-    <!-- 3. Privacy -->
-    <div class="step" data-step="2" hidden>
-      <h1 class="large-title">Yours, Not Your Coach's</h1>
-      <p class="nav-sub">Myaku is built for you, and it stays that way.</p>
-      <section class="section">
-        <div class="group">
+        <div class="group" style="margin-top:14px;">
           <div class="row" style="align-items:flex-start;"><span class="row-main">
-            <span class="row-title">Private By Default</span>
+            <span class="row-title">Yours, Not Your Coach's</span>
             <span class="row-sub">Nothing is shared unless you create a link, and a link shows one word, never your numbers.</span>
           </span></div>
           <div class="row" style="align-items:flex-start;"><span class="row-main">
-            <span class="row-title">Journal Stays Unread</span>
-            <span class="row-sub">No mood is ever inferred from what you write. Only a rating you choose counts.</span>
-          </span></div>
-          <div class="row" style="align-items:flex-start;"><span class="row-main">
-            <span class="row-title">The Assistant Is Off</span>
-            <span class="row-sub">Asking questions about your readings sends a summary to a model, so it stays off until you turn it on.</span>
-          </span></div>
-          <div class="row" style="align-items:flex-start;"><span class="row-main">
-            <span class="row-title">Leave Whenever You Want</span>
-            <span class="row-sub">Download everything, or delete your account and every row with it, from More.</span>
+            <span class="row-title">Your Journal, Your Call</span>
+            <span class="row-sub">Nothing you write counts unless you say so, and it is never sent to an outside AI service.</span>
           </span></div>
           <div class="row" style="align-items:flex-start;"><span class="row-main">
             <span class="row-title">Not A Diagnosis</span>
             <span class="row-sub">Myaku describes patterns in your own data. It does not replace a trainer, a doctor, or a counsellor.</span>
           </span></div>
         </div>
+        <p class="footnote secondary" style="margin-top:12px;">About four minutes. Every step after the next one can be skipped, and you get results back at the end.</p>
       </section>
     </div>
 
-    <!-- 4. Body data -->
-    <div class="step" data-step="3" hidden>
-      <h1 class="large-title">Connect Body Data</h1>
-      <p class="nav-sub">Connecting brings in your past months too, so your Body channel starts with a baseline instead of nothing.</p>
+    <!-- 2. Who you are -->
+    <div class="step" data-step="1" hidden>
+      <h1 class="large-title">Who You Are</h1>
+      <p class="nav-sub">The three channels are the same for everyone. The calendar around them is what changes.</p>
       <section class="section">
-        <div id="connect-banner"></div>
-        <div class="option-list" id="connect-options" style="margin-top:12px;"></div>
-        <p class="footnote secondary" style="margin-top:14px;padding:0 4px;">
-          No wearable is fine. You can import from Apple Health or enter nights by hand later, from More.
-        </p>
-      </section>
-    </div>
-
-    <!-- 5. Your training week -->
-    <div class="step" data-step="4" hidden>
-      <h1 class="large-title">Your Training Week</h1>
-      <p class="nav-sub">Enough to tell an ordinary week from a heavy one before any data arrives.</p>
-      <section class="section">
-        <div class="card">
+        <div class="option-list compact" id="audience-options"></div>
+        <div class="card" style="margin-top:14px;">
           <label class="field-label" for="sport" style="margin-top:0;">Sport Or Activity</label>
           <input class="field" id="sport" placeholder="Soccer" autocomplete="off" />
           <label class="field-label" for="training-days">Training Days Per Week</label>
@@ -123,22 +79,35 @@
       </section>
     </div>
 
-    <!-- 6. Sleep -->
-    <div class="step" data-step="5" hidden>
+    <!-- 3. Nights, on the days that set an alarm and the days that do not -->
+    <div class="step" data-step="2" hidden>
       <h1 class="large-title">Your Nights</h1>
-      <p class="nav-sub">Your bedtime decides the caffeine zones, the last call, and what counts as a short night.</p>
+      <p class="nav-sub">When you sleep on busy days and on free days says more than either one alone.</p>
       <section class="section">
         <div class="card">
+          <div class="card-title" id="busy-title">School Nights</div>
           <div class="grid-2">
             <div>
-              <label class="field-label" for="bedtime" style="margin-top:0;">Typical Bedtime</label>
-              <input class="field" id="bedtime" type="time" />
+              <label class="field-label" for="school-bed" style="margin-top:0;">Asleep Around</label>
+              <input class="field" id="school-bed" type="time" />
             </div>
             <div>
-              <label class="field-label" for="waketime" style="margin-top:0;">Typical Wake Up</label>
-              <input class="field" id="waketime" type="time" />
+              <label class="field-label" for="school-wake" style="margin-top:0;">Wake Up</label>
+              <input class="field" id="school-wake" type="time" />
             </div>
           </div>
+          <div class="card-title" style="margin-top:18px;">Free Nights</div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="free-bed" style="margin-top:0;">Asleep Around</label>
+              <input class="field" id="free-bed" type="time" />
+            </div>
+            <div>
+              <label class="field-label" for="free-wake" style="margin-top:0;">Wake Up</label>
+              <input class="field" id="free-wake" type="time" />
+            </div>
+          </div>
+          <p class="finding" id="timing-live" style="margin-top:14px;" aria-live="polite"></p>
           <p class="field-label" id="goal-label">Sleep You Aim For</p>
           <div class="chips" id="goal-chips" role="group" aria-labelledby="goal-label"></div>
           <p class="footnote secondary" id="goal-note" style="margin-top:10px;"></p>
@@ -146,15 +115,74 @@
       </section>
     </div>
 
-    <!-- 7. Usual levels -->
-    <div class="step" data-step="6" hidden>
-      <h1 class="large-title">Your Normal Week</h1>
-      <p class="nav-sub">This gives the Life channel a reference point from today, rather than a month from now.</p>
+    <!-- 4. Five sleep screening questions -->
+    <div class="step" data-step="3" hidden>
+      <h1 class="large-title">How You Sleep</h1>
+      <p class="nav-sub">Five questions athletes are screened with, and one score back.</p>
       <section class="section">
-        <p class="footnote secondary" style="padding:0 4px 12px;">
-          Answer for an ordinary week rather than this one. Myaku compares later weeks against this starting point.
+        <div id="sleep-questions"></div>
+        <div class="card" style="margin-top:12px;">
+          <div class="card-title">Two Quick Ones</div>
+          <div id="breathing-questions"></div>
+        </div>
+        <p class="footnote secondary" style="margin-top:10px;padding:0 4px;">
+          From the Athlete Sleep Screening Questionnaire, validated with national team athletes, and used under its open license.
         </p>
-        <div id="baselines"></div>
+      </section>
+    </div>
+
+    <!-- 5. A normal day, on the check-in's own squares -->
+    <div class="step" data-step="4" hidden>
+      <h1 class="large-title">Your Normal Day</h1>
+      <p class="nav-sub">Place an ordinary day, not today. Your first check-ins are compared against it.</p>
+      <section class="section">
+        <div class="card">
+          <div class="card-title">Load And Whose Call</div>
+          <div id="normal-load-host"></div>
+          <p class="footnote secondary pad-read" id="normal-load-read" aria-live="polite">Right for a heavier day. Up for more of it being your call.</p>
+        </div>
+        <div class="card" style="margin-top:12px;">
+          <div class="card-title">How It Usually Feels</div>
+          <div id="normal-mood-host"></div>
+          <p class="footnote secondary pad-read" id="normal-mood-read" aria-live="polite">Across is how pleasant. Up is how wired.</p>
+        </div>
+        <details class="howto" style="margin-top:12px;">
+          <summary>Add Body And Head</summary>
+          <div class="howto-body">
+            <div id="normal-state-host"></div>
+            <p class="footnote secondary pad-read" id="normal-state-read" aria-live="polite">Across is how recovered your body feels. Up is how sharp your head feels.</p>
+          </div>
+        </details>
+      </section>
+    </div>
+
+    <!-- 6. Body data -->
+    <div class="step" data-step="5" hidden>
+      <h1 class="large-title">Connect Body Data</h1>
+      <p class="nav-sub">Connecting brings in your past months too, so Body starts with a baseline instead of nothing.</p>
+      <section class="section">
+        <div id="connect-banner"></div>
+        <div class="option-list" id="connect-options" style="margin-top:12px;"></div>
+        <p class="footnote secondary" style="margin-top:14px;padding:0 4px;">
+          No wearable is fine. You can connect one, import from Apple Health, or enter nights by hand later, from More.
+        </p>
+      </section>
+    </div>
+
+    <!-- 7. The moment for the check-in -->
+    <div class="step" data-step="6" hidden>
+      <h1 class="large-title">Your Check-In Moment</h1>
+      <p class="nav-sub">Tie it to something you already do. People who plan the moment follow through far more often.</p>
+      <section class="section">
+        <div class="option-list compact" id="moment-options" role="radiogroup" aria-label="Check-In Moment"></div>
+        <div class="card" style="margin-top:12px;">
+          <label class="field-label" for="moment-time" style="margin-top:0;">Remind Me At</label>
+          <input class="field" id="moment-time" type="time" />
+          <button class="btn btn-filled btn-block" id="push-on" style="margin-top:16px;">Turn On Reminders</button>
+          <a class="btn btn-gray btn-block" href="/api/reminders/calendar.ics" id="calendar-link" style="margin-top:10px;">Use My Calendar Instead</a>
+          <p class="status-line" id="push-status" aria-live="polite"></p>
+          <p class="footnote secondary" style="margin-top:10px;">Reminders never fire for something you already did that day, and there are no streaks, on purpose.</p>
+        </div>
       </section>
     </div>
 
@@ -177,43 +205,46 @@
       </section>
     </div>
 
-    <!-- 9. Reminders -->
+    <!-- 9. Kept as the last setup step, so Finish saves everything first -->
     <div class="step" data-step="8" hidden>
-      <h1 class="large-title">Reminders That Respect You</h1>
-      <p class="nav-sub">Consistency is what makes a real change stand out, and memory is unreliable.</p>
+      <h1 class="large-title">Ready</h1>
+      <p class="nav-sub">Finish to see what your answers already say.</p>
       <section class="section">
         <div class="card">
-          <p class="body">A nudge for the reaction test on training mornings, and one for the check-in in the evening.</p>
-          <p class="footnote secondary" style="margin-top:10px;">
-            Reminders never fire for something you already did that day. There are no streaks, on purpose.
-          </p>
-          <button class="btn btn-filled btn-block" id="push-on" style="margin-top:18px;">Turn On Reminders</button>
-          <a class="btn btn-gray btn-block" href="/api/reminders/calendar.ics" id="calendar-link" style="margin-top:10px;">Use My Calendar Instead</a>
-          <p class="status-line" id="push-status" aria-live="polite"></p>
+          <p class="body">Myaku compares you only against yourself. Until it has your own history, it starts from what you just told it, and says so.</p>
+          <p class="footnote secondary" style="margin-top:10px;">You can change any answer later in More, under About You.</p>
         </div>
       </section>
     </div>
 
-    <!-- 10. First step -->
+    <!-- 10. What setup gave back -->
     <div class="step" data-step="9" hidden>
-      <h1 class="large-title">You Are Set Up</h1>
-      <p class="nav-sub">Pick one thing to start with. Each channel begins its own clock the first time you use it.</p>
+      <h1 class="large-title">What You Get Today</h1>
+      <p class="nav-sub">What your answers already say, before you have logged anything.</p>
       <section class="section">
-        <div id="baseline-summary"></div>
-        <div class="option-list" style="margin-top:14px;">
-          <a class="option" href="pvt.html">
-            <span class="intro-dot" style="background:var(--ch-cog)" aria-hidden="true"></span>
-            <span class="row-main"><span class="row-title">Take The Reaction Test</span><span class="row-sub">Three minutes. Best at the hour you would usually take it.</span></span>
-            <span class="chevron" aria-hidden="true"></span>
-          </a>
+        <div id="day-zero"></div>
+        <div class="card" style="margin-top:12px;">
+          <div class="spread">
+            <div class="card-title" style="margin:0;">Your First Three Weeks</div>
+            <span class="footnote secondary" id="ladder-count"></span>
+          </div>
+          <div class="ladder-bar" id="ladder-bar" aria-hidden="true"></div>
+          <p class="footnote secondary" style="margin-top:10px;">Setup already counts. Each next step unlocks something new to look at.</p>
+        </div>
+        <div class="option-list" style="margin-top:14px;" id="start-options">
           <a class="option" href="checkin.html">
             <span class="intro-dot" style="background:var(--ch-psy)" aria-hidden="true"></span>
-            <span class="row-main"><span class="row-title">Do Your First Check-In</span><span class="row-sub">Under a minute, and only the first square is required.</span></span>
+            <span class="row-main"><span class="row-title">Do Your First Check-In</span><span class="row-sub">Under a minute, and it answers back straight away.</span></span>
             <span class="chevron" aria-hidden="true"></span>
           </a>
-          <a class="option" href="index.html">
+          <a class="option" href="pvt.html">
+            <span class="intro-dot" style="background:var(--ch-cog)" aria-hidden="true"></span>
+            <span class="row-main"><span class="row-title">Take The Reaction Test</span><span class="row-sub">Three minutes, and the first one already counts.</span></span>
+            <span class="chevron" aria-hidden="true"></span>
+          </a>
+          <a class="option" href="index.html" id="go-today">
             <span class="intro-dot" style="background:var(--primary)" aria-hidden="true"></span>
-            <span class="row-main"><span class="row-title">Go To Today</span><span class="row-sub">See your readings and what unlocks when.</span></span>
+            <span class="row-main"><span class="row-title">Go To Today</span><span class="row-sub">See what unlocks next.</span></span>
             <span class="chevron" aria-hidden="true"></span>
           </a>
         </div>

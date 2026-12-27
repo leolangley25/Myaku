@@ -29,11 +29,11 @@
         value: done ? (done.checkin ? "Done Today" : "Not Yet") : null,
       }),
       M.row({
-        title: "Weekly Reflection", sub: "Demand, say, and the three burnout signs.", href: "weekly.html", icon: I.cal, tint: "var(--purple)",
+        title: "Weekly Reflection", sub: "How heavy each area was, and how you are holding up.", href: "weekly.html", icon: I.cal, tint: "var(--purple)",
         value: week ? (week.weekly ? "Done" : "Not Yet") : null,
       }),
       M.row({ title: "Caffeine", sub: "Not a channel, but it can hide a slowdown.", href: "caffeine.html", icon: I.cup, tint: "var(--orange)" }),
-      M.row({ title: "Journal", sub: "Optional, and only the rating counts.", href: "journal.html", icon: I.book, tint: "var(--gray)" }),
+      M.row({ title: "Journal", sub: "Optional, and you choose how much of it counts.", href: "journal.html", icon: I.book, tint: "var(--gray)" }),
     ].join("");
   }
 

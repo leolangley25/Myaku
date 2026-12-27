@@ -8,7 +8,7 @@
  * day they had.
  */
 
-const SHELL = "myaku-shell-v2";
+const SHELL = "myaku-shell-v3";
 
 self.addEventListener("install", () => self.skipWaiting());
 

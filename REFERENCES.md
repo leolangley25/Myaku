@@ -40,7 +40,7 @@ The three-minute reaction test and what can throw it off.
   Caffeine can hide fatigue on the test, which is why a dose before a session is noted.
 
 - Basner, Hermosillo, Nasrini, and colleagues (2018). [Repeated administration effects on psychomotor vigilance test performance.](https://pubmed.ncbi.nlm.nih.gov/29126328/) *Sleep, 41(1)*.  
-  Scores improve with practice, so a change across weeks is not mistaken for getting used to the test.
+  Speed and lapses did not steadily improve with repeated testing, so a change across weeks is not just getting used to the test.
 
 - Nicosia, Wang, Aschenbrenner, and colleagues (2023). [To BYOD or not: are device latencies important for bring-your-own-device (BYOD) smartphone cognitive testing?](https://pmc.ncbi.nlm.nih.gov/articles/PMC9918597/) *Behavior Research Methods, 55(6), 2800–2812*.  
   Phones differ by up to about 100 milliseconds in touch and display delay, which is why Brain records the device.
@@ -110,6 +110,37 @@ Where each kind of entry comes from.
 - Treynor, Gonzalez, and Nolen-Hoeksema (2003). [Rumination reconsidered: a psychometric analysis.](https://doi.org/10.1023/A:1023910315561) *Cognitive Therapy and Research, 27(3), 247–259*.  
   Brooding and reflecting are different, which is why no prompt asks why you feel this way and the journal watches for hard entries that circle.
 
+## Your First Weeks
+
+Setup, the early readings, and what each log says back before your own history is ready.
+
+- Bender, Lawson, Werthner, and Samuels (2018). [The clinical validation of the Athlete Sleep Screening Questionnaire: an instrument to identify athletes that need further sleep assessment.](https://pmc.ncbi.nlm.nih.gov/articles/PMC5986689/) *Sports Medicine - Open, 4, 23*.  
+  The five sleep questions in setup and the difficulty bands they return, used under the article's open license.
+
+- Wittmann, Dinich, Merrow, and Roenneberg (2006). [Social jetlag: misalignment of biological and social time.](https://doi.org/10.1080/07420520500545979) *Chronobiology International, 23(1–2), 497–509*.  
+  The sleep shift between busy and free days that setup reports on day one.
+
+- Haraszti, Ella, Gyöngyösi, and colleagues (2014). [Social jetlag negatively correlates with academic performance in undergraduates.](https://doi.org/10.3109/07420528.2013.879164) *Chronobiology International, 31(5), 603–612*.  
+  Why that shift is worth showing to a student athlete.
+
+- Dragčević, Pandžić Jakšić, and Jakšić (2024). [Athlete biological passport: longitudinal biomarkers and statistics in the fight against doping.](https://pmc.ncbi.nlm.nih.gov/articles/PMC10978099/) *Archives of Industrial Hygiene and Toxicology, 75(1), 24–31*.  
+  Starting from a reference and handing over to the athlete's own data as it builds, which is how early readings are weighted.
+
+- Quer, Gouda, Galarnyk, and colleagues (2020). [Inter- and intraindividual variability in daily resting heart rate and its associations with age, sex, sleep, BMI, and time of year.](https://pmc.ncbi.nlm.nih.gov/articles/PMC7001906/) *PLOS ONE, 15(2), e0227709*.  
+  Resting heart rate differs so much between people that early Body readings use the athlete's own first nights, not a population range.
+
+- Yfantidou, Karagianni, Efstathiou, and colleagues (2022). [LifeSnaps, a 4-month multi-modal dataset capturing unobtrusive snapshots of our lives in the wild.](https://doi.org/10.1038/s41597-022-01764-x) *Scientific Data, 9, 663*.  
+  How far a weekly average of resting heart rate, heart rate variability, and sleep usually moves, which Body borrows from its second week, and the people the engine was replayed over to check it.
+
+- Croux and Rousseeuw (1992). [Time-efficient algorithms for two highly robust estimators of scale.](https://doi.org/10.1007/978-3-662-26811-7_58) *Computational Statistics, 1, 411–428*.  
+  The correction that stops a spread measured from only a few weeks from reading too small.
+
+- Nunes and Drèze (2006). [The endowed progress effect: how artificial advancement increases effort.](https://doi.org/10.1086/500480) *Journal of Consumer Research, 32(4), 504–512*.  
+  Why setup counts as the first rungs of the three-week ladder.
+
+- Gollwitzer and Sheeran (2006). [Implementation intentions and goal achievement: a meta-analysis of effects and processes.](https://doi.org/10.1016/s0065-2601(06)38002-1) *Advances in Experimental Social Psychology, 38, 69–119*.  
+  Why setup asks for a check-in moment you already have, and the reminder names it.
+
 ## Reading Entries
 
 Reading journal entries on your own computer, and how much to trust it.
@@ -164,6 +195,61 @@ Workload ratios and the weeks that collide.
 - Mann, Bryant, Johnstone, and colleagues (2016). [Effect of physical and academic stress on illness and injury in Division 1 college football players.](https://pubmed.ncbi.nlm.nih.gov/26049791/) *Journal of Strength and Conditioning Research, 30(1), 20–25*.  
   Illness and injury peaked in exam weeks, which is why exams weigh heavily in the same check.
 
+## Steps And Experiments
+
+How one step is chosen, how it is worded, and how Myaku checks whether it helped.
+
+- Nahum-Shani, Smith, Spring, and colleagues (2018). [Just-in-time adaptive interventions (JITAIs) in mobile health: key components and design principles for ongoing health behavior support.](https://pubmed.ncbi.nlm.nih.gov/27663578/) *Annals of Behavioral Medicine, 52(6), 446–462*.  
+  The structure of the coach: when to decide, what to look at, what to offer, and how to tell whether it helped.
+
+- Kluger and DeNisi (1996). [The effects of feedback interventions on performance: a historical review, a meta-analysis, and a preliminary feedback intervention theory.](https://doi.org/10.1037/0033-2909.119.2.254) *Psychological Bulletin, 119(2), 254–284*.  
+  More than a third of feedback made performance worse, which is why a step is about the week and never about you.
+
+- Gavriloff, Sheaves, Juss, and colleagues (2018). [Sham sleep feedback delivered via actigraphy biases daytime symptom reports in people with insomnia: implications for insomnia disorder and wearable devices.](https://pubmed.ncbi.nlm.nih.gov/29989248/) *Journal of Sleep Research, 27(6), e12726*.  
+  People told they had slept poorly felt worse all day on an invented score, so no night is ever called a bad one.
+
+- Klasnja, Smith, Seewald, and colleagues (2019). [Efficacy of contextually tailored suggestions for physical activity: a micro-randomized optimization trial of HeartSteps.](https://pubmed.ncbi.nlm.nih.gov/30192907/) *Annals of Behavioral Medicine, 53(6), 573–582*.  
+  The trial design behind Research Mode, and the fading effect behind the weekly limit on steps.
+
+- Liao, Greenewald, Klasnja, and Murphy (2020). [Personalized HeartSteps: a reinforcement learning algorithm for optimizing physical activity.](https://pubmed.ncbi.nlm.nih.gov/34527853/) *Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies, 4(1), 18*.  
+  Learning which suggestion suits one person as their own results come in.
+
+- Mishra, Künzler, Kramer, and colleagues (2021). [Detecting receptivity for mHealth interventions in the natural environment.](https://pubmed.ncbi.nlm.nih.gov/34926979/) *Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies, 5(2), 74*.  
+  Well-timed messages were up to 40 percent better received than randomly timed ones, so reminders move to the hour you usually answer.
+
+- Daza (2018). [Causal analysis of self-tracked time series data using a counterfactual framework for n-of-1 trials.](https://pubmed.ncbi.nlm.nih.gov/29621835/) *Methods of Information in Medicine, 57(1), e10–e21*.  
+  How one person's own days can be compared fairly, which is what an experiment here does.
+
+- Wang, Wang, and Gai (2021). [A meta-analysis of the effects of mental contrasting with implementation intentions on goal attainment.](https://pubmed.ncbi.nlm.nih.gov/34054628/) *Frontiers in Psychology, 12, 565202*.  
+  If-then plans have a small to medium effect on reaching a goal, which is behind the planning step.
+
+- Aspinwall and Taylor (1997). [A stitch in time: self-regulation and proactive coping.](https://pubmed.ncbi.nlm.nih.gov/9136643/) *Psychological Bulletin, 121(3), 417–436*.  
+  Acting before a stressful stretch arrives, which is why the calendar can prompt a step.
+
+- Hartner-Tiefenthaler and Schoellbauer (2023). [App-based self-trainings targeting strain recovery and their effect on concentration.](https://www.nature.com/articles/s41598-023-45906-6) *Scientific Reports, 13, 19860*.  
+  Four weeks of recovery exercises in an app came with better concentration and less strain, behind the hour fully off.
+
+- Mosewich, Crocker, Kowalski, and DeLongis (2013). [Applying self-compassion in sport: an intervention with women athletes.](https://doi.org/10.1123/jsep.35.5.514) *Journal of Sport and Exercise Psychology, 35(5), 514–524*.  
+  A week of self-compassion writing eased self-criticism for at least a month, behind the prompt called To A Teammate.
+
+- Jamieson, Mendes, Blackstock, and Schmader (2010). [Turning the knots in your stomach into bows: reappraising arousal improves performance on the GRE.](https://pubmed.ncbi.nlm.nih.gov/20161454/) *Journal of Experimental Social Psychology, 46(1), 208–212*.  
+  Students told that nerves help scored higher on the maths section, behind the step before an exam or a game.
+
+- Arnal, Sauvet, Leger, and colleagues (2015). [Benefits of sleep extension on sustained attention and sleep pressure before and during total sleep deprivation and recovery.](https://pubmed.ncbi.nlm.nih.gov/26194565/) *Sleep, 38(12), 1935–1943*.  
+  Six longer nights softened the drop in reaction time from a night without sleep, in fourteen men.
+
+- Ritland, Simonelli, Gentili, and colleagues (2019). [Effects of sleep extension on cognitive/motor performance and motivation in military tactical athletes.](https://pubmed.ncbi.nlm.nih.gov/31096123/) *Sleep Medicine, 58, 48–55*.  
+  Four longer nights improved reaction time, jumping, and motivation in officer cadets of college age.
+
+- Lastella, Halson, Vitale, and colleagues (2021). [To nap or not to nap? A systematic review evaluating napping behavior in athletes and the impact on various measures of athletic performance.](https://doi.org/10.2147/NSS.S315556) *Nature and Science of Sleep, 13, 841–862*.  
+  The length and hour of the short nap step.
+
+- Meeusen, Duclos, Foster, and colleagues (2013). [Prevention, diagnosis, and treatment of the overtraining syndrome: joint consensus statement of the European College of Sport Science and the American College of Sports Medicine.](https://pubmed.ncbi.nlm.nih.gov/23247672/) *Medicine and Science in Sports and Exercise, 45(1), 186–205*.  
+  No single marker identifies overtraining, so strain that holds is sent to a person who can look properly.
+
+- Gulliver, Griffiths, and Christensen (2012). [Barriers and facilitators to mental health help-seeking for young elite athletes: a qualitative study.](https://pubmed.ncbi.nlm.nih.gov/23009161/) *BMC Psychiatry, 12, 157*.  
+  Stigma was the largest barrier, and encouragement from people athletes already knew helped, so a trusted person comes first.
+
 ## Reviewed For Later
 
 Read while planning what comes next. Not yet part of any reading.
@@ -179,3 +265,15 @@ Read while planning what comes next. Not yet part of any reading.
 
 - Dragoiu, Furtunescu, Caramoci, and colleagues (2026). [International validity of the Athlete Psychological Strain Questionnaire (APSQ): a scoping review.](https://pubmed.ncbi.nlm.nih.gov/41681805/) *Diagnostics, 16*.  
   How well that screen holds up across countries.
+
+- van de Leemput, Wichers, Cramer, and colleagues (2014). [Critical slowing down as early warning for the onset and termination of depression.](https://doi.org/10.1073/pnas.1312114110) *Proceedings of the National Academy of Sciences, 111(1), 87–92*.  
+  The idea that mood gets slower to bounce back before it shifts, which daily check-ins could one day look for.
+
+- Smit, Helmich, Bringmann, and colleagues (2025). [Critical slowing down in momentary affect as early warning signal of impending transitions in depression.](https://doi.org/10.1177/21677026241305136) *Clinical Psychological Science, 13(4), 760–773*.  
+  Those signals came before a relapse in only a third of people, which is why Myaku does not use them to warn anyone.
+
+- Wilczyńska, Qi, Jaenes, and colleagues (2022). [Burnout and mental interventions among youth athletes: a systematic review and meta-analysis of the studies.](https://doi.org/10.3390/ijerph191710662) *International Journal of Environmental Research and Public Health, 19(17), 10662*.  
+  Cognitive behavioural and mindfulness programmes reduced most parts of burnout, though across only five studies.
+
+- Cosh, McNeil, Jeffreys, and colleagues (2024). [Athlete mental health help-seeking: a systematic review and meta-analysis of rates, barriers and facilitators.](https://doi.org/10.1016/j.psychsport.2023.102586) *Psychology of Sport and Exercise, 71, 102586*.  
+  What makes athletes more or less likely to ask for help.

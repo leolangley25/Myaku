@@ -153,6 +153,7 @@ const M = (() => {
       calibrating: "Still Learning You",
       provisional: "Early Reading",
       established: "Solid Baseline",
+      paused: "On Hold",
     }[confidence] || "Reading";
   }
 
@@ -162,6 +163,7 @@ const M = (() => {
       calibrating: "Myaku is still learning your normal, so nothing is named yet.",
       provisional: "Based on only a few weeks, so this can still shift as more arrive.",
       established: "Based on enough weeks of your own history to trust the comparison.",
+      paused: "Nothing has been logged in the last seven days, so the reading is on hold until something arrives.",
     }[confidence] || "";
   }
 
@@ -778,7 +780,32 @@ const M = (() => {
     mountJumpBar();
   }
 
+  /* The light switch, in the same corner of every page. */
+  function mountThemeButton() {
+    if (typeof Theme === "undefined" || document.querySelector(".theme-btn")) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "theme-btn";
+    btn.innerHTML =
+      '<svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg>' +
+      '<svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z"/></svg>';
+    const label = () => btn.setAttribute("aria-label", Theme.current() === "dark" ? "Switch To Light Mode" : "Switch To Dark Mode");
+    label();
+    btn.addEventListener("click", () => Theme.toggle());
+    window.addEventListener("myaku:theme", label);
+
+    const chat = document.querySelector(".chat-top-actions");
+    const header = document.querySelector(".nav-large");
+    if (chat) chat.prepend(btn);
+    else if (header) header.append(btn);
+    else {
+      btn.classList.add("floating");
+      document.body.append(btn);
+    }
+  }
+
   preparePage();
+  mountThemeButton();
 
   return {
     esc, api, todayKey, shiftKey, weekStartKey, prettyDate, greeting, timezone, ago, parseStamp,

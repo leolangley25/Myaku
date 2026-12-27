@@ -17,9 +17,10 @@ const API = "https://api.prod.whoop.com/developer/v2";
 // "offline" is what returns a refresh token; without it access lapses in an hour.
 const SCOPES = ["read:recovery", "read:sleep", "read:cycles", "read:profile", "offline"];
 
-function config(origin) {
-  const id = process.env.WHOOP_CLIENT_ID;
-  const secret = process.env.WHOOP_CLIENT_SECRET;
+/* Environment variables first, then credentials saved from Data Sources. */
+function config(origin, stored = null) {
+  const id = process.env.WHOOP_CLIENT_ID || (stored && stored.id);
+  const secret = process.env.WHOOP_CLIENT_SECRET || (stored && stored.secret);
   if (!id || !secret) return null;
   return { id, secret, redirect: process.env.WHOOP_REDIRECT_URI || `${origin}/api/integrations/whoop/callback` };
 }

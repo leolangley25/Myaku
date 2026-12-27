@@ -81,6 +81,35 @@
     }).join("");
   }
 
+  /* ---------------- where you started ---------------- */
+
+  /* The normal day from setup beside the last seven days. Kept after the early
+     weeks too, because "where I started" is worth seeing long after it stops
+     being the thing readings are compared against. */
+  function renderStarted(start) {
+    const n = start && start.dayZero && start.dayZero.normal;
+    $("started-section").hidden = !n;
+    if (!n) return;
+    const rows = [
+      { label: "Load", then: n.load, now: data.measures.load.now, worseUp: true },
+      { label: "Your Call", then: n.control, now: data.measures.control.now, worseUp: false },
+      { label: "Felt Recovery", then: n.recovery, now: data.measures.recovery.now, worseUp: false },
+      { label: "Felt Focus", then: n.focus, now: data.measures.focus.now, worseUp: false },
+    ].filter((r) => r.then != null);
+    $("started-rows").innerHTML = rows.map((r) => {
+      const diff = r.now == null ? null : r.now - r.then;
+      const moved = diff != null && Math.abs(diff) >= 1;
+      const worse = moved && (r.worseUp ? diff > 0 : diff < 0);
+      return `<div class="row">
+        <span class="row-main">
+          <span class="row-title">${r.label}</span>
+          <span class="row-sub">Started at ${r.then} of 10</span>
+        </span>
+        <span class="row-value num-delta${moved ? (worse ? " worse" : " better") : ""}">${r.now == null ? "No Week Yet" : r.now.toFixed(1)}</span>
+      </div>`;
+    }).join("");
+  }
+
   /* ---------------- demand and say ---------------- */
 
   function renderStrain(animate) {
@@ -446,6 +475,7 @@
   async function init() {
     try {
       [data, divergence] = await Promise.all([M.api("/api/life"), M.api("/api/divergence")]);
+      M.api("/api/start").then((start) => data.hasData && renderStarted(start)).catch(() => {});
     } catch {
       $("channel-state").textContent = "Your check-ins could not be loaded just now, so try again shortly.";
       return;

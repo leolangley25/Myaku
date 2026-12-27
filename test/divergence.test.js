@@ -55,6 +55,59 @@ test("pressure on brain and life, with a steady body, is detected", () => {
   assert.ok(d.state.guidance.length > 0);
 });
 
+test("a channel in its first raised week is mentioned, and never called recovered", () => {
+  const data = season({ pressure: true });
+  data.metrics = data.metrics.map((m, i) => (i < 49 ? m : { ...m, rhr_bpm: m.rhr_bpm + 6, hrv_ms: m.hrv_ms * 0.7, sleep_minutes: m.sleep_minutes - 80 }));
+  const d = compute({ ...data, sensitivity: "medium" });
+  assert.equal(d.sustained.autonomic, false);
+  assert.ok(d.channels.autonomic.z >= 1, `body z ${d.channels.autonomic.z}`);
+  assert.doesNotMatch(d.state.detail, /recovered/);
+  assert.match(d.state.detail, /one week is not a pattern yet/);
+});
+
+test("a channel that goes quiet is waited on, never read from its old weeks", () => {
+  const data = season({ pressure: true });
+  // The reaction test stops after the strained weeks; everything else carries on.
+  const lastTest = data.sessions[data.sessions.length - 1].date;
+  const today = new Date(Date.parse(lastTest + "T00:00:00Z") + 12 * 86400000).toISOString().slice(0, 10);
+  const later = (i) => new Date(Date.parse(lastTest + "T00:00:00Z") + i * 86400000).toISOString().slice(0, 10);
+  for (let i = 1; i <= 12; i++) {
+    data.metrics.push({ date: later(i), hrv_ms: 68, rhr_bpm: 52, sleep_minutes: 450, sleep_efficiency: 92 });
+    data.daily.push({ date: later(i), load_0_10: 8, recovery_0_10: 3, control_0_10: 2, focus_0_10: 4, motivation_0_10: 5, valence: -0.6, arousal: 0.1 });
+  }
+
+  const d = compute({ ...data, sensitivity: "medium", today });
+  assert.equal(d.channels.cognitive.current, false);
+  assert.equal(d.channels.psychological.current, true);
+  assert.equal(d.state.key, "waiting");
+  assert.equal(d.state.name, "Waiting On Brain");
+  assert.ok(d.state.guidance.some((g) => /reaction test/.test(g)));
+  // No gap pairs an old reaction test with this week's check-ins.
+  assert.equal(d.gaps.cognitiveVsPsychological, null);
+  assert.equal(d.gaps.cognitiveVsAutonomic, null);
+  assert.equal(d.sustained.cognitive, false);
+});
+
+test("when everything goes quiet the reading is on hold rather than still learning", () => {
+  const data = season({ pressure: true });
+  const today = new Date(Date.parse(key(55) + "T00:00:00Z") + 20 * 86400000).toISOString().slice(0, 10);
+  const d = compute({ ...data, sensitivity: "medium", today });
+  assert.equal(d.confidence, "paused");
+  assert.equal(d.state.key, "waiting");
+  assert.equal(d.state.name, "Waiting On Body, Brain And Life");
+});
+
+test("a pattern only holds over weeks that run straight into this one", () => {
+  const data = season({ pressure: true });
+  // Remove the second-to-last week of reaction tests, leaving a gap before this week.
+  const end = key(55);
+  const cutFrom = new Date(Date.parse(end + "T00:00:00Z") - 13 * 86400000).toISOString().slice(0, 10);
+  const cutTo = new Date(Date.parse(end + "T00:00:00Z") - 7 * 86400000).toISOString().slice(0, 10);
+  data.sessions = data.sessions.filter((s) => s.date < cutFrom || s.date > cutTo);
+  const d = compute({ ...data, sensitivity: "medium", today: end });
+  assert.equal(d.sustained.cognitive, false, "two bad weeks with a hole between them are not a held pattern");
+});
+
 test("a more sensitive setting never reports fewer disagreements", () => {
   const data = season({ pressure: true });
   const light = compute({ ...data, sensitivity: "light" });
@@ -119,4 +172,45 @@ test("pattern names and guidance follow the house copy rules", () => {
     assert.match(s.detail, /\.$/, `${key} detail ends with a period`);
     s.guidance.forEach((g) => assert.match(g, /\.$/, `${key} guidance ends with a period`));
   }
+});
+
+/* ---------------- the borrowed spread ---------------- */
+
+const { robustZ, BORROWED } = require("../server/divergence");
+
+test("the borrowed spread works out as designed, by hand", () => {
+  // Three earlier weeks of resting heart rate: median 60, own MAD 0.5, corrected by
+  // 1.495 for three values, blended with the borrowed 1.26 counted as four weeks,
+  // then widened by the square root of 1 + 1/3 for a level known from three weeks.
+  const spread = (4 * 1.26 + 3 * 0.5 * 1.495) / 7;
+  const expected = (0.6745 * 3) / (spread * Math.sqrt(4 / 3));
+  assert.ok(Math.abs(robustZ(63, [60, 61, 59.5], BORROWED.rhr_bpm) - expected) < 1e-9);
+  // One earlier week is enough with a borrowed spread, and not without one.
+  assert.ok(Math.abs(robustZ(63, [60], BORROWED.rhr_bpm) - (0.6745 * 3) / (1.26 * Math.SQRT2)) < 1e-9);
+  assert.equal(robustZ(63, [60]), null);
+  // Heart rate variability borrows a fraction of the athlete's own level.
+  assert.ok(Math.abs(robustZ(60, [70], BORROWED.hrv_ms) - (0.6745 * -10) / (70 * 0.074 * Math.SQRT2)) < 1e-9);
+});
+
+test("with a wearable, Body is read from its second week", () => {
+  const g = rng(11);
+  const metrics = [];
+  for (let i = 0; i < 14; i++) metrics.push({ date: key(i), hrv_ms: g(68, 5), rhr_bpm: g(52, 2), sleep_minutes: g(450, 30), sleep_efficiency: g(92, 2) });
+  const d = compute({ metrics, today: key(13) });
+  assert.notEqual(d.channels.autonomic.z, null);
+  assert.ok(Math.abs(d.channels.autonomic.z) < 1, "an ordinary second week reads as ordinary");
+  assert.equal(d.confidence, "provisional");
+
+  // The same two weeks with the second one clearly worse.
+  const worse = metrics.map((r, i) => (i < 7 ? r : { ...r, rhr_bpm: r.rhr_bpm + 5, hrv_ms: r.hrv_ms * 0.75, sleep_minutes: r.sleep_minutes - 70 }));
+  assert.ok(compute({ metrics: worse, today: key(13) }).channels.autonomic.z >= 1, "a clearly worse second week shows");
+});
+
+test("a steady resting heart rate is no longer hidden under a floor of four percent", () => {
+  // Very steady weeks around 50 bpm, then a week 3 bpm higher. Four percent of 50 is
+  // 2 bpm, which used to swallow a rise that is large for this athlete.
+  const metrics = [];
+  for (let i = 0; i < 42; i++) metrics.push({ date: key(i), rhr_bpm: i >= 35 ? 53 : 50 + ((i % 3) - 1) * 0.3 });
+  const z = compute({ metrics, today: key(41) }).channels.autonomic.z;
+  assert.ok(z >= 1, `expected a notable rise, got ${z}`);
 });

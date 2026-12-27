@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Myaku — Today</title>
-  <meta name="theme-color" content="#060708" />
+  <meta name="theme-color" content="#0f1113" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -14,7 +14,8 @@
   <meta name="apple-mobile-web-app-title" content="Myaku" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@600;800&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" />
   <link rel="stylesheet" href="css/app.css" />
 </head>
 <body>
@@ -24,15 +25,14 @@
       <h1 class="large-title" id="greeting">Today</h1>
     </header>
 
-    <section class="section" id="up-next-section" style="margin-top:14px;">
-      <div class="up-next" id="up-next" aria-live="polite"></div>
+    <section class="section" id="follow-section" style="margin-top:14px;" hidden>
+      <div class="card follow-card" id="follow-card" aria-live="polite"></div>
     </section>
 
-    <section class="section">
-      <div class="card card-hero" aria-live="polite">
-        <div class="card-title">Where You Are</div>
-        <div class="hero-dial" id="hero-dial" hidden></div>
-        <div id="state-line">Loading your channels.</div>
+    <section class="section" id="step-section" style="margin-top:14px;">
+      <div class="card card-hero step-card">
+        <div id="lion"></div>
+        <div id="step" aria-live="polite"><p class="step-how">Reading your week.</p></div>
       </div>
     </section>
 
@@ -49,11 +49,36 @@
       </div>
     </section>
 
+    <section class="section" id="up-next-section">
+      <div class="section-header">Today's Check-Ins</div>
+      <div class="up-next" id="up-next" aria-live="polite"></div>
+    </section>
+
+    <section class="section" id="experiment-section" hidden>
+      <div class="card" id="experiment-card"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">Where You Are</div>
+      <div class="card" aria-live="polite">
+        <div id="state-line">Loading your channels.</div>
+      </div>
+    </section>
+
     <section class="section" id="checklist-section" hidden>
       <div class="section-header">Getting Started</div>
       <div class="card">
         <p class="footnote secondary" id="checklist-count"></p>
         <div id="checklist" style="margin-top:4px;"></div>
+      </div>
+    </section>
+
+    <section class="section" id="first-week-section" hidden>
+      <div class="section-header" id="first-week-title">Your First Week</div>
+      <div class="card">
+        <p class="footnote secondary" id="first-week-range"></p>
+        <div class="group" id="first-week-rows" style="margin-top:10px;"></div>
+        <p class="finding" id="first-week-sharpen"></p>
       </div>
     </section>
 
@@ -69,6 +94,12 @@
       <p class="footnote secondary" style="margin-top:10px;padding:0 4px;">
         A disagreement between two channels is the one thing a single-channel app cannot show you.
       </p>
+    </section>
+
+    <section class="section" id="found-section" hidden>
+      <div class="section-header">Found In Your Data</div>
+      <div class="group" id="found-rows"></div>
+      <p class="footnote secondary" style="margin-top:10px;padding:0 4px;">What happened in your own data, stated with its counts. A description, not proof of why.</p>
     </section>
 
     <section class="section" id="tonight-section" hidden>
@@ -112,6 +143,8 @@
   <script src="js/core.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/channel.js"></script>
+  <script src="js/lion.js"></script>
+  <script src="js/coach.js"></script>
   <script src="js/today.js"></script>
 </body>
 </html>

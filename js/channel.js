@@ -29,7 +29,7 @@ const Channel = (function () {
       { key: "focus", label: "Felt Focus", href: "#numbers-section", worse: "You feel less sharp than usual." },
       { key: "motivation", label: "Motivation", href: "#numbers-section", worse: "Your motivation is lower than usual." },
       { key: "mood", label: "Mood", href: "#mood-section", worse: "Your mood is lower than usual." },
-      { key: "strain", label: "Weekly Demand", href: "#strain-section", worse: "Your weekly demands outweigh your say more than usual." },
+      { key: "strain", label: "Weekly Demand", href: "#strain-section", worse: "Your weekly demands outweigh how much of it is your call, more than usual." },
       { key: "burnout", label: "Burnout Signs", href: "#burnout-section", worse: "Your burnout signs are higher than usual." },
       { key: "connection", label: "Connection", href: "#connection-section", worse: "You feel less connected to people than usual." },
       { key: "writing", label: "Your Writing", href: "#writing-section", worse: "Your journal entries read heavier than usual." },
@@ -94,8 +94,8 @@ const Channel = (function () {
     node("rect", { x: padL, y: y(n), width: W - padL - padR, height: y(-n) - y(n), rx: 8, fill: "var(--green)", opacity: 0.13 }, svg);
     node("line", { x1: padL, x2: W - padR, y1: y(0), y2: y(0), stroke: "var(--outline-variant)", "stroke-width": 1 }, svg);
     caption(svg, padL + 8, y(n) + 15, "Typical For You", { anchor: "start", size: 10, weight: 600 });
-    caption(svg, padL + 2, padT + 2, "Worse", { anchor: "start", size: 10, weight: 400 });
-    caption(svg, padL + 2, H - padB - 2, "Better", { anchor: "start", size: 10, weight: 400 });
+    caption(svg, padL + 2, padT + 2, "More Strain", { anchor: "start", size: 10, weight: 400 });
+    caption(svg, padL + 2, H - padB - 2, "Less Strain", { anchor: "start", size: 10, weight: 400 });
 
     const d = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.z).toFixed(1)}`).join("");
     const path = node("path", { d, fill: "none", stroke: color, "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
@@ -186,7 +186,7 @@ const Channel = (function () {
 
     const center = document.createElement("div");
     center.className = "dial-center";
-    center.innerHTML = `<div class="dial-value${word ? " word" : ""}">${M.esc(value)}</div>${label ? `<div class="dial-label">${M.esc(label)}</div>` : ""}`;
+    center.innerHTML = `<div class="dial-value${word ? " word" : ""}${word && value.length > 8 ? " long" : ""}">${M.esc(value)}</div>${label ? `<div class="dial-label">${M.esc(label)}</div>` : ""}`;
     wrap.appendChild(center);
 
     host.innerHTML = "";
@@ -199,7 +199,7 @@ const Channel = (function () {
     const $ = (id) => document.getElementById(id);
     const d = divergence;
     const ch = d.channels[key];
-    const b = Explain.band(ch.z, d.thresholds);
+    const b = Explain.channelBand(key, ch.z, d.thresholds);
     const held = d.sustained && d.sustained[key];
     const weeksHeld = d.thresholds.persistence;
 
@@ -227,7 +227,7 @@ const Channel = (function () {
     $(ids.axis).hidden = !Object.values(parts).some((z) => z != null);
     $(ids.drivers).innerHTML = PARTS[key].map((p) => {
       const z = parts[p.key];
-      const word = z == null ? "No Reading" : z >= notable ? "Worse Than Usual" : z <= -notable ? "Better Than Usual" : "Typical";
+      const word = z == null ? "No Reading" : z >= notable ? "More Strained" : z <= -notable ? "Less Strained" : "Typical";
       const tone = z == null ? "" : z >= notable ? "bad" : z <= -notable ? "good" : "";
       const width = z == null ? 0 : Math.min(50, (Math.abs(z) / 3) * 50);
       const bar = z == null || width < 0.5

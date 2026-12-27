@@ -25,7 +25,7 @@
     denied: () => ({ tone: "error", text: "The connection was cancelled, so nothing was shared." }),
     state: () => ({ tone: "error", text: "That connection attempt expired, so please try again." }),
     exchange: () => ({ tone: "error", text: "The provider did not finish the connection, so please try again." }),
-    "not-configured": () => ({ tone: "error", text: "That provider needs developer credentials on the server before anyone can connect it." }),
+    "not-configured": () => ({ tone: "error", text: "That provider needs a one-time setup first. The guide below walks through it." }),
     unknown: () => ({ tone: "error", text: "That provider is not supported." }),
   };
 
@@ -40,6 +40,119 @@
 
   /* ---------------- wearables ---------------- */
 
+  /* The one-time developer setup each provider needs, walked through here rather
+     than in a file. Each step links straight to the page it happens on. */
+  const SETUP = {
+    google: {
+      intro: "Google only lets apps it knows read your Fitbit data, so Myaku needs its own key from Google. You do this once, in about ten minutes, and it is free. No app store is involved.",
+      steps: [
+        { text: "On your phone, open the Google Health app, sign in, and pair your Fitbit Air. Google requires this before any app can connect." },
+        { text: "Open Google Cloud, create a project, and turn on the Google Health API.", link: "https://console.cloud.google.com/apis/library/health.googleapis.com", label: "Turn On The API" },
+        { text: "On the Branding page, give the app a name and your email. Choose External when it asks who the app is for.", link: "https://console.cloud.google.com/auth/branding", label: "Open Branding" },
+        { text: "On the Data Access page, add the Google Health scopes for sleep and for health metrics, read only.", link: "https://console.cloud.google.com/auth/scopes", label: "Open Data Access" },
+        { text: "On the Clients page, create a client of type Web application, and add this exact address under Authorized Redirect URIs.", link: "https://console.cloud.google.com/auth/clients", label: "Open Clients", redirect: true },
+        /* Published rather than left in Testing. In Testing, Google ends the
+           connection every seven days; published, it lasts until revoked or left
+           unused for about six months. Under 100 users there is no review. */
+        { text: "On the Audience page, press Publish App. Google does not review an app used by fewer than 100 people, and publishing stops the connection ending every seven days.", link: "https://console.cloud.google.com/auth/audience", label: "Open Audience" },
+        { text: "Copy the client ID and client secret Google shows you, and paste them below." },
+      ],
+      after: "When you connect, Google warns that it has not verified the app, because you made it yourself. Choose Advanced, then go on to your app. A connection made before you published still ends after seven days, so connect once more after publishing. If Google ever disconnects anyway, this page shows Needs Attention.",
+    },
+    whoop: {
+      intro: "Whoop only lets apps it knows read your data, so Myaku needs its own key from Whoop. You do this once.",
+      steps: [
+        { text: "Sign in to the Whoop developer dashboard and create an app.", link: "https://developer-dashboard.whoop.com", label: "Open The Dashboard" },
+        { text: "Give it the read scopes for recovery, sleep, cycles, and profile, plus offline access." },
+        { text: "Add this exact address as its redirect address.", redirect: true },
+        { text: "Copy the client ID and client secret, and paste them below." },
+      ],
+      after: "",
+    },
+  };
+
+  let localBrowser = false;
+
+  async function openSetup(id, host) {
+    const guide = SETUP[id];
+    if (!guide) return;
+    let info;
+    try {
+      info = await M.api(`/api/integrations/${id}/setup`);
+    } catch (err) {
+      host.innerHTML = `<p class="status-line error">${M.esc(err.message)}.</p>`;
+      return;
+    }
+    host.innerHTML = `
+      <p class="body">${M.esc(guide.intro)}</p>
+      <ol class="setup-steps">${guide.steps.map((st) => `<li>
+        <span>${M.esc(st.text)}</span>
+        ${st.redirect ? `<span class="copy-row"><code id="redirect-${id}">${M.esc(info.redirectUri)}</code>
+          <button type="button" class="btn btn-tinted btn-sm" data-copy-redirect="${id}">Copy</button></span>` : ""}
+        ${st.link ? `<a class="inline-link" href="${st.link}" target="_blank" rel="noopener">${M.esc(st.label)}</a>` : ""}
+      </li>`).join("")}</ol>
+      ${info.local
+        ? `<label class="field-label" for="client-id-${id}">Client ID</label>
+           <input class="field" id="client-id-${id}" autocomplete="off" spellcheck="false" placeholder="Paste It Here" />
+           <label class="field-label" for="client-secret-${id}">Client Secret</label>
+           <input class="field" id="client-secret-${id}" type="password" autocomplete="off" spellcheck="false" placeholder="Paste It Here" />
+           <button class="btn btn-filled btn-block" style="margin-top:14px;" data-save-setup="${id}">Save And Continue</button>
+           ${info.configuredBy === "app" ? `<button class="btn btn-gray btn-block" style="margin-top:10px;" data-clear-setup="${id}">Remove Saved Key</button>` : ""}`
+        : `<p class="callout" style="margin-top:12px;">Saving the key only works in a browser on the computer that runs Myaku, so nobody can change it from a phone. Open <code>http://localhost:3000/sources.html</code> there to finish.</p>`}
+      <p class="status-line" id="setup-status-${id}" aria-live="polite"></p>
+      ${guide.after ? `<p class="footnote secondary" style="margin-top:10px;">${M.esc(guide.after)}</p>` : ""}`;
+
+    host.querySelectorAll("[data-copy-redirect]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(info.redirectUri);
+          b.textContent = "Copied";
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(document.getElementById(`redirect-${id}`));
+          getSelection().removeAllRanges();
+          getSelection().addRange(range);
+          b.textContent = "Selected";
+        }
+        setTimeout(() => (b.textContent = "Copy"), 1600);
+      })
+    );
+
+    const status = document.getElementById(`setup-status-${id}`);
+    const save = host.querySelector("[data-save-setup]");
+    if (save) {
+      save.addEventListener("click", async () => {
+        const clientId = document.getElementById(`client-id-${id}`).value.trim();
+        const clientSecret = document.getElementById(`client-secret-${id}`).value.trim();
+        if (!clientId || !clientSecret) {
+          status.className = "status-line error";
+          status.textContent = "Paste both the client ID and the client secret.";
+          return;
+        }
+        save.disabled = true;
+        try {
+          await M.api(`/api/integrations/${id}/setup`, { method: "POST", body: { clientId, clientSecret } });
+          status.className = "status-line ok";
+          status.textContent = "Saved. You can connect now.";
+          params.delete("setup");
+          load();
+        } catch (err) {
+          status.className = "status-line error";
+          status.textContent = `${err.message}.`;
+          save.disabled = false;
+        }
+      });
+    }
+    const clear = host.querySelector("[data-clear-setup]");
+    if (clear) {
+      clear.addEventListener("click", async () => {
+        if (!confirm("Remove the saved key? Nobody will be able to connect until it is set up again.")) return;
+        await M.api(`/api/integrations/${id}/setup`, { method: "DELETE" }).catch(() => {});
+        load();
+      });
+    }
+  }
+
   const WEARABLE_SUB = {
     whoop: "Recovery, sleep, and heart rate variability, over the Whoop v2 API.",
     google: "For Fitbit Air, Fitbit, and Pixel Watch, over the Google Health API.",
@@ -47,21 +160,33 @@
 
   function wearableCard(p) {
     const status = !p.available
-      ? "Not set up on this server. It needs developer credentials, which the setup guide in the project explains."
+      ? "Needs a one-time setup before it can connect. Open the guide to walk through it."
       : p.connected
         ? p.last_error
-          ? `Last sync failed: ${p.last_error}`
+          ? `Last sync failed: ${String(p.last_error).replace(/\.$/, "")}.`
           : `Connected. Last synced ${M.ago(p.last_synced_at)}${p.rows_imported != null ? `, ${p.rows_imported} nights updated` : ""}.`
         : WEARABLE_SUB[p.id];
 
+    /* Google only accepts the redirect address registered in setup, which is the
+       computer's own, so connecting happens there. The phone then reads the same
+       connection, because the tokens live with the server. */
+    const phoneNote = !localBrowser && p.available && !p.connected
+      ? `<p class="footnote secondary" style="margin-top:10px;">Connect from the computer that runs Myaku. Your phone uses the same connection afterwards.</p>`
+      : "";
     const actions = !p.available
-      ? ""
+      ? `<button class="btn btn-filled btn-block" style="margin-top:14px;" data-open-setup="${p.id}">Set Up ${M.esc(p.label)}</button>
+         <div class="setup-host" id="setup-${p.id}" hidden></div>`
       : p.connected
-        ? `<div class="grid-2" style="margin-top:14px;">
+        /* A failed sync is most often a connection the provider has ended, and
+           connecting again replaces its tokens without losing any nights. */
+        ? `${p.last_error ? `<a class="btn btn-filled btn-block" style="margin-top:14px;" href="/api/integrations/${p.id}/start">Connect Again</a>` : ""}
+           <div class="grid-2" style="margin-top:${p.last_error ? 10 : 14}px;">
              <button class="btn btn-tinted" data-sync="${p.id}">Sync Now</button>
              <button class="btn btn-gray" data-disconnect="${p.id}">Disconnect</button>
            </div>`
-        : `<a class="btn btn-filled btn-block" style="margin-top:14px;" href="/api/integrations/${p.id}/start">Connect ${M.esc(p.label)}</a>`;
+        : `<a class="btn btn-filled btn-block" style="margin-top:14px;" href="/api/integrations/${p.id}/start">Connect ${M.esc(p.label)}</a>${phoneNote}
+           ${p.configuredBy === "app" && localBrowser ? `<button class="btn btn-gray btn-block btn-sm" style="margin-top:10px;" data-open-setup="${p.id}">Change Setup</button>
+           <div class="setup-host" id="setup-${p.id}" hidden></div>` : ""}`;
 
     return `<div class="card">
       <div class="spread">
@@ -98,13 +223,32 @@
     } catch {
       return;
     }
+    localBrowser = !!data.local;
     const oauth = data.providers.filter((p) => p.kind === "oauth");
     document.getElementById("wearables").innerHTML = oauth.map(wearableCard).join("");
     renderStored(data.providers, data.metricDays);
     bindActions();
+    /* Arriving from setup with a provider to set up opens its guide straight away. */
+    const wanted = params.get("setup");
+    const opener = wanted && document.querySelector(`[data-open-setup="${CSS.escape(wanted)}"]`);
+    if (opener && !opener.dataset.opened) {
+      opener.click();
+      opener.scrollIntoView({ block: "start", behavior: Motion.reduced() ? "auto" : "smooth" });
+    }
   }
 
   function bindActions() {
+    document.querySelectorAll("[data-open-setup]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const host = document.getElementById(`setup-${b.dataset.openSetup}`);
+        if (!host) return;
+        b.dataset.opened = "1";
+        host.hidden = false;
+        b.hidden = true;
+        openSetup(b.dataset.openSetup, host);
+      })
+    );
+
     document.querySelectorAll("[data-sync]").forEach((b) =>
       b.addEventListener("click", async () => {
         b.disabled = true;
@@ -164,7 +308,8 @@
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("POST", "/api/import/apple-health");
-      xhr.setRequestHeader("Content-Type", file.type || "application/xml");
+      // An iPhone often reports no type at all for a file from Files, so the name decides.
+      xhr.setRequestHeader("Content-Type", /\.zip$/i.test(file.name) ? "application/zip" : "application/xml");
       xhr.setRequestHeader("X-Local-Date", M.todayKey());
       xhr.setRequestHeader("X-Timezone", M.timezone());
       xhr.upload.onprogress = (e) => {
@@ -191,11 +336,8 @@
 
   async function importApple(file) {
     if (!file) return;
-    if (/\.zip$/i.test(file.name)) {
-      return setStatus(appleStatus, "error", "That is the zipped archive. Unzip it first, then choose export.xml from inside.");
-    }
-    if (!/\.xml$/i.test(file.name)) {
-      return setStatus(appleStatus, "error", "Choose the export.xml file from the unzipped Apple Health export.");
+    if (!/\.(zip|xml)$/i.test(file.name)) {
+      return setStatus(appleStatus, "error", "Choose export.zip from the Health app, or the export.xml inside it.");
     }
     appleMeter.hidden = false;
     setStatus(appleStatus, "", `Uploading ${(file.size / 1048576).toFixed(1)} megabytes.`);

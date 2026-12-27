@@ -223,7 +223,87 @@ test("implausible body data is skipped rather than stored", async () => {
   assert.equal(r.json.skipped, 2);
 });
 
-test("an Apple Health export streams in, and a zipped one is refused", async () => {
+/* A zip written the way a streaming writer writes one: each local header leaves its
+   sizes at zero and a data descriptor follows the data, so only the central
+   directory at the end says where everything is. */
+function makeZip(entries) {
+  const zlib = require("zlib");
+  const locals = [];
+  const central = [];
+  let offset = 0;
+  entries.forEach(({ name, text }) => {
+    const data = Buffer.from(text);
+    const packed = zlib.deflateRawSync(data);
+    const crc = zlib.crc32(data);
+    const nameBuf = Buffer.from(name);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0x0008, 6); // sizes follow in a data descriptor
+    local.writeUInt16LE(8, 8);
+    local.writeUInt16LE(nameBuf.length, 26);
+    const descriptor = Buffer.alloc(16);
+    descriptor.writeUInt32LE(0x08074b50, 0);
+    descriptor.writeUInt32LE(crc, 4);
+    descriptor.writeUInt32LE(packed.length, 8);
+    descriptor.writeUInt32LE(data.length, 12);
+    const head = Buffer.alloc(46);
+    head.writeUInt32LE(0x02014b50, 0);
+    head.writeUInt16LE(20, 4);
+    head.writeUInt16LE(20, 6);
+    head.writeUInt16LE(0x0008, 8);
+    head.writeUInt16LE(8, 10);
+    head.writeUInt32LE(crc, 16);
+    head.writeUInt32LE(packed.length, 20);
+    head.writeUInt32LE(data.length, 24);
+    head.writeUInt16LE(nameBuf.length, 28);
+    head.writeUInt32LE(offset, 42);
+    const block = Buffer.concat([local, nameBuf, packed, descriptor]);
+    locals.push(block);
+    central.push(Buffer.concat([head, nameBuf]));
+    offset += block.length;
+  });
+  const dir = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(entries.length, 8);
+  end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(dir.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, dir, end]);
+}
+
+test("an Apple Health export.zip is read as it is, and a broken archive says so", async () => {
+  const { c } = await signedIn();
+  const xml = [
+    "<HealthData>",
+    ' <Record type="HKQuantityTypeIdentifierRestingHeartRate" sourceName="Watch" unit="count/min" startDate="2026-09-03 00:00:00 -0500" endDate="2026-09-03 23:59:00 -0500" value="51"/>',
+    ' <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Watch" startDate="2026-09-02 23:30:00 -0500" endDate="2026-09-03 06:30:00 -0500" value="HKCategoryValueSleepAnalysisAsleepCore"/>',
+    "</HealthData>",
+  ].join("\n");
+  const archive = makeZip([
+    { name: "apple_health_export/export_cda.xml", text: "<ClinicalDocument/>" },
+    { name: "apple_health_export/export.xml", text: xml },
+  ]);
+  const r = await c.request("POST", "/api/import/apple-health", { raw: archive, headers: { "Content-Type": "application/zip" } });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.records, 2);
+  assert.equal(r.json.days, 1);
+
+  const none = await c.request("POST", "/api/import/apple-health", { raw: makeZip([{ name: "notes.txt", text: "hello" }]), headers: { "Content-Type": "application/zip" } });
+  assert.equal(none.status, 422);
+  assert.match(none.json.error, /no export\.xml/);
+
+  const cut = await c.request("POST", "/api/import/apple-health", { raw: archive.subarray(0, archive.length - 30), headers: { "Content-Type": "application/zip" } });
+  assert.equal(cut.status, 422);
+
+  // Every temporary archive is gone once its import has answered.
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const left = require("fs").readdirSync(process.env.MYAKU_DATA_DIR).filter((f) => f.startsWith("upload-"));
+  assert.deepEqual(left, []);
+});
+
+test("an Apple Health export streams in, and a file that is not a zip is refused", async () => {
   const { c } = await signedIn();
   const xml = [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -238,7 +318,7 @@ test("an Apple Health export streams in, and a zipped one is refused", async () 
   assert.equal(r.json.days, 1);
 
   const zip = await c.request("POST", "/api/import/apple-health", { raw: "PK", headers: { "Content-Type": "application/zip" } });
-  assert.equal(zip.status, 415);
+  assert.equal(zip.status, 422);
 });
 
 test("unconfigured providers say so instead of pretending to connect", async () => {

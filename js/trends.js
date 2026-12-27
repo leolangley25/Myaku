@@ -271,7 +271,7 @@
        comes back empty: nothing was logged that week, which is a different thing
        to say and a different thing to do about. */
     const word = (key) =>
-      w.z[key] == null && w.state ? "Nothing Logged" : Explain.band(w.z[key], season.thresholds).short;
+      w.z[key] == null && w.state ? "Nothing Logged" : Explain.channelBand(key, w.z[key], season.thresholds).short;
     const z = (key) => `<span style="color:${M.CHANNELS[key].color}">${M.CHANNELS[key].label} ${word(key)}</span>`;
     $("season-readout").innerHTML = `<strong>${esc(shortDate(w.start))} to ${esc(shortDate(w.end))} · ${esc(w.state ? w.state.name : "Still Learning")}</strong>
       <span>${z("autonomic")}  ·  ${z("cognitive")}  ·  ${z("psychological")}</span>`;
@@ -287,7 +287,7 @@
       .sort((a, b) => b.z - a.z);
     const top = ranked[0];
     const text = top
-      ? `${top.label} is furthest from your normal this week, and it is ${Explain.band(top.z, div.thresholds).word.toLowerCase()}. ${Explain.rankSentence(top.points)}`
+      ? `${top.label} is furthest from your normal this week, and it is ${Explain.channelBand(top.key, top.z, div.thresholds).word.toLowerCase()}. ${Explain.rankSentence(top.points)}`
       : "Lines appear once a channel has three earlier weeks to compare against.";
 
     return section("One Shared Scale", card(
@@ -296,7 +296,7 @@
       chartBox("chart-channels", "Each Channel By Week") +
       legend(Object.values(M.CHANNELS).map((m) => ({ label: m.label, color: m.color }))) +
       Explain.howToRead(`
-        <p>The middle line is <strong>your own normal</strong>, worked out from your own history. Above it means that channel is worse than it usually is for you, and below means better. The band is the range where nothing unusual is happening at your sensitivity.</p>
+        <p>The middle line is <strong>your own normal</strong>, worked out from your own history. Above it means that channel is under more strain than it usually is for you, and below means less. The band is the range where nothing unusual is happening at your sensitivity.</p>
         <dl>
           <dt>Body</dt><dd>${esc(Explain.channelMeaning("autonomic").measures)}</dd>
           <dt>Brain</dt><dd>${esc(Explain.channelMeaning("cognitive").measures)}</dd>
@@ -357,7 +357,7 @@
         chartBox("chart-gaps", "Channel Gaps By Week") +
         legend(GAPS.map((g) => ({ label: Explain.gapMeaning(g.key).title, color: g.color }))) +
         Explain.howToRead(`
-          <p>Each line is one channel minus another, week by week. On the middle line the two agree. Above it, the first channel named is worse than the second; below it, the second is worse.</p>
+          <p>Each line is one channel minus another, week by week. On the middle line the two agree. Above it, the first channel named is under more strain than the second; below it, the second is.</p>
           <p>A gap carries the noise of both channels at once, so the band is wider than the one on the chart above, and a gap only counts once it leaves the band.</p>`)
       ) + `<div class="group" style="margin-top:12px;">${rows}</div>`,
       "gaps-section");
@@ -541,7 +541,7 @@
       band: [-season.thresholds.notable, season.thresholds.notable], bandLabel: "Typical For You",
       zero: true, animate,
       // Words on the axis instead of signed numbers with no unit.
-      format: (v) => (v >= season.thresholds.notable ? "Worse" : v <= -season.thresholds.notable ? "Better" : "Typical"),
+      format: (v) => (v >= season.thresholds.notable ? "Strained" : v <= -season.thresholds.notable ? "Easier" : "Typical"),
       padL: 52,
       series: Object.entries(M.CHANNELS).map(([key, meta]) => ({ color: meta.color, values: weeks.map((w) => w.z[key]) })),
     });

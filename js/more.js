@@ -12,6 +12,8 @@
        method's, so two pairs of rows looked like the same thing twice. */
     cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
     chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4.8" width="16" height="11.4" rx="2.6"/><path d="M8.4 16.2v3.4l4.2-3.4"/></svg>',
+    spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18l5-6 4 3 7-9"/><path d="M15.5 6H20v4.5"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>',
     cite: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9.5 11h6M9.5 14.5h6M9.5 18h3.5"/></svg>',
   };
 
@@ -46,8 +48,16 @@
         sub: me.reminders.enabled ? (me.reminders.subscribed ? "On, and sent to this account's devices." : "On, but no device is set to receive them.") : "Off. Consistency is easier with a nudge.",
       }),
       M.row({
-        title: "About You", href: "calibrate.html?from=more", icon: ICON.tune, tint: "var(--ch-psy)",
-        sub: "Sport, training days, bedtime, and your usual levels.",
+        title: "About You", href: "welcome.html?edit=1", icon: ICON.tune, tint: "var(--ch-psy)",
+        sub: "Your setup answers: sport, nights, sleep, and your normal day.",
+      }),
+      M.row({
+        title: "Open On Your iPhone", href: "phone.html", icon: ICON.phone, tint: "var(--primary)",
+        sub: "Add Myaku to your Home Screen, with reminders.",
+      }),
+      M.row({
+        title: "What Works For You", href: "plan.html", icon: ICON.spark, tint: "var(--primary)",
+        sub: "Steps that have helped, and experiments on yourself.",
       }),
       M.row({
         title: "Schedule", href: "schedule.html", icon: ICON.cal, tint: "var(--ch-psy)",
@@ -67,6 +77,22 @@
       }),
     ].join("");
   }
+
+  /* ---------------- appearance ---------------- */
+
+  function renderTheme() {
+    const options = [["dark", "Dark"], ["light", "Light"], ["device", "Match Device"]];
+    const now = Theme.choice();
+    $theme.innerHTML = options.map(([id, label]) => `<button type="button" class="theme-opt" role="radio" aria-checked="${id === now}" data-theme-set="${id}">
+      <span class="theme-swatch ${id}" aria-hidden="true"></span>${label}</button>`).join("");
+    $theme.querySelectorAll("[data-theme-set]").forEach((b) => b.addEventListener("click", () => {
+      Theme.set(b.dataset.themeSet);
+      $theme.querySelector(`[data-theme-set="${b.dataset.themeSet}"]`).focus();
+    }));
+  }
+  const $theme = document.getElementById("theme-choice");
+  window.addEventListener("myaku:theme", renderTheme);
+  renderTheme();
 
   /* ---------------- sensitivity ---------------- */
 

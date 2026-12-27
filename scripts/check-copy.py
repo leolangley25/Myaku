@@ -5,18 +5,21 @@ Two halves, and the earlier version of this checker only validated one of them:
   - 2 to 4 words     -> a phrase, every word capitalised
 
 Checks visible HTML text, placeholder attributes, and the user-facing string
-literals in the JS layer.
+literals in the JS layer and in the coach, which writes its lines on the server.
+
+A second rule covers the coach alone: nothing it says may pass judgement on the
+person or on a night. Those words are listed in VERDICTS.
 """
 import re, sys, pathlib
 
-ROOT = pathlib.Path(r"C:\Users\leola\Documents\Projects\Myaku")
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKIP_DIRS = {"_legacy", "node_modules", ".git", "data", "scripts"}
 
 # Words allowed to stay lowercase inside a 2-4 word phrase.
 SMALL = {"a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or",
          "the", "to", "vs", "with"}
 # Tokens that are not really words for capitalisation purposes.
-SKIP_TOKEN = re.compile(r"^[\W\d]+$|^\d")
+SKIP_TOKEN = re.compile(r"^[\W\d]+$|^\d|^iPhone$|^iPad$|^iOS$")
 # Unit symbols are written the way units are written, so "Under 30 mg" is a
 # correctly capitalised phrase rather than one with a lowercase word in it.
 UNITS = {"mg", "ms", "bpm", "kg", "h", "m"}
@@ -56,8 +59,8 @@ def scan_html(path, out):
     src = path.read_text(encoding="utf-8")
     src = re.sub(r"<script\b.*?</script>", "", src, flags=re.S)
     src = re.sub(r"<style\b.*?</style>", "", src, flags=re.S)
-    for m in re.finditer(r'placeholder="([^"]+)"', src):
-        check(m.group(1), f"{path.name} placeholder", out)
+    for m in re.finditer(r'(placeholder|aria-label)="([^"]+)"', src):
+        check(m.group(2), f"{path.name} {m.group(1)}", out)
     # Page titles carry the em-dash brand form, so drop them rather than the
     # rest of the document, which is what an earlier version of this did.
     src = re.sub(r"<title>[^<]*</title>", "", src)
@@ -89,8 +92,8 @@ def scan_js(path, out):
     src = path.read_text(encoding="utf-8")
     src = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
     src = re.sub(r"^\s*//.*$", "", src, flags=re.M)
-    for m in re.finditer(r'placeholder="([^"]+)"', src):
-        check(m.group(1), f"{path.name} placeholder", out)
+    for m in re.finditer(r'(placeholder|aria-label)="([^"$]+)"', src):
+        check(m.group(2), f"{path.name} {m.group(1)}", out)
     # Quoted strings that read like prose: contain a space and only plain words.
     for m in re.finditer(r'"([^"\\\n]{4,200})"|\'([^\'\\\n]{4,200})\'', src):
         s = m.group(1) or m.group(2)
@@ -115,6 +118,23 @@ def scan_js(path, out):
         check(s, path.name, out)
 
 
+# Said about a person or a night, each of these is a verdict. The coach describes the
+# week's data and offers a step, so none of them has a reason to appear.
+VERDICTS = re.compile(r"\b(bad (?:night|sleep|day|week)|poor(?:ly)?|terribl[ey]|awful|failed|failing|failure|"
+                      r"lazy|your fault|should have|disappointing|unhealthy|burn(?:ed|t) out|you are (?:tired|stressed|depressed))\b", re.I)
+COACH = ["server/coach.js", "server/routes/coach.js", "js/coach.js", "js/lion.js", "js/plan.js"]
+
+
+def scan_verdicts(path, out):
+    src = re.sub(r"/\*.*?\*/", "", path.read_text(encoding="utf-8"), flags=re.S)
+    src = re.sub(r"^\s*//.*$", "", src, flags=re.M)
+    for m in re.finditer(r'"([^"\\\n]*)"|`([^`]*)`', src):
+        text = m.group(1) or m.group(2) or ""
+        hit = VERDICTS.search(text)
+        if hit:
+            out.append((path.name, "verdict word", f"{hit.group(0)}: {text[:90]}"))
+
+
 def main():
     out = []
     for p in sorted(ROOT.rglob("*.html")):
@@ -123,6 +143,9 @@ def main():
         scan_html(p, out)
     for p in sorted((ROOT / "js").glob("*.js")):
         scan_js(p, out)
+    scan_js(ROOT / "server" / "coach.js", out)
+    for name in COACH:
+        scan_verdicts(ROOT / name, out)
 
     if not out:
         print("No copy rule violations found.")

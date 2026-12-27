@@ -27,6 +27,7 @@
   let date = M.todayKey();
   let mode = readMode();
   let restoring = false;
+  let saved = false;
 
   /* Quick is the default now. Full opened on three full-screen squares and two
      rows of eleven buttons, with the save button three screens down, which is not
@@ -140,6 +141,11 @@
   function changed() {
     renderProgress();
     if (restoring) return;
+    /* An answer changed after saving needs saving again. */
+    if (saved) {
+      saved = false;
+      document.getElementById("save").textContent = "Save Check-In";
+    }
     try {
       localStorage.setItem(draftKey(date), JSON.stringify({
         load: loadPad.get(), state: statePad.get(), affect: affectPad.get(),
@@ -276,9 +282,18 @@
 
   /* ---------------- save ---------------- */
 
+  /* After saving, the check-in says one plain thing back, against the same
+     reference the early readings use, and the button becomes the way out. A
+     redirect half a second later used to take the athlete away before anything
+     could be read. */
+
   document.getElementById("save").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
     const status = document.getElementById("status");
+    if (saved) {
+      location.href = "index.html";
+      return;
+    }
 
     const load = loadPad.get();
     const state = statePad.get();
@@ -297,7 +312,7 @@
     const quick = mode === "quick";
     btn.disabled = true;
     try {
-      await M.api("/api/checkin/daily", {
+      const r = await M.api("/api/checkin/daily", {
         method: "POST",
         body: {
           date,
@@ -310,8 +325,11 @@
         },
       });
       clearDraft();
-      status.textContent = "Saved.";
-      setTimeout(() => (location.href = "index.html"), 500);
+      status.textContent = r.echo || "Saved.";
+      status.classList.add("echo");
+      saved = true;
+      btn.textContent = "Back To Today";
+      btn.disabled = false;
     } catch (err) {
       status.textContent = err.message;
       btn.disabled = false;

@@ -63,10 +63,15 @@ HealthKit only exists on the iPhone, so no web server can read it directly; the 
 app will. Until then:
 
 1. On the iPhone, open **Health**, tap your profile picture, then **Export All Health Data**.
-2. Save or AirDrop the archive to a computer and **unzip it**.
-3. In Myaku, open **More**, then **Data Sources**, and choose `export.xml` from the unzipped folder.
+2. Choose **Save to Files**, or AirDrop the archive to a computer.
+3. In Myaku, open **More**, then **Data Sources**, and choose `export.zip` as it is. An
+   unzipped `export.xml` works too.
 
-The file is read as a stream, so a large export is fine, and only heart rate variability,
+The zip is about a tenth the size of the XML inside it, which matters when the phone
+uploads through the tunnel from `npm run phone`: Cloudflare caps a single upload at
+100 MB on its free plan, and a few years of Apple Watch data unzipped is well past that.
+The archive is saved to a temporary file in the data folder, `export.xml` is streamed
+out of it, and the temporary file is deleted afterwards. Only heart rate variability,
 resting heart rate, and sleep records are kept.
 
 ## Spreadsheet

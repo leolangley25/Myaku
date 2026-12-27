@@ -49,10 +49,43 @@ function mean(nums) {
   return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null;
 }
 
+/* The borrowed spread. A person's level differs too much from anyone else's to
+   borrow (resting heart rate alone ranges from 40 to over 100 between people), but
+   how far their weekly average usually moves is much more alike. These are the
+   median spreads (MAD) of seven-day means across 37 to 59 people with a year-round
+   Fitbit in LifeSnaps (Yfantidou and colleagues, 2022), windowed exactly as below.
+   Heart rate variability spreads in proportion to its level, so it is a fraction.
+
+   Over the first few weeks a person's own spread is a poor guess: from two to four
+   weeks it lands 38 to 54 percent away from their full-season value, while these
+   land 29 to 39 percent away. So the borrowed spread counts as four weeks of the
+   person's own, and fades as their weeks arrive. Replayed week by week over the
+   same people, this read the Body channel from its second week, named a state on
+   ordinary weeks about as rarely as before (2 to 5 percent of weeks against 3),
+   and caught a two-week worsening about twice as often (59 to 74 percent against
+   31 to 46), largely because a floor of 4 percent of the level was hiding real
+   changes in resting heart rate and sleep efficiency, whose usual weekly movement
+   is far smaller than that. */
+const BORROWED = {
+  hrv_ms: { relative: 0.074 },
+  rhr_bpm: { absolute: 1.26 },
+  sleep_minutes: { absolute: 16.6 },
+  sleep_efficiency: { absolute: 0.65 },
+};
+const PRIOR_WEEKS = 4;
+const PRIOR_FLOOR = 0.5; // the spread never falls below half the borrowed one
+
+/* The MAD of a handful of values runs low (with three, one deviation is always
+   zero), so it is scaled up to what it would be on average (Croux and Rousseeuw,
+   1992). Used where a borrowed spread exists, which is where it was tested. */
+const SMALL_SAMPLE = { 2: 1.196, 3: 1.495, 4: 1.363, 5: 1.206, 6: 1.2, 7: 1.14, 8: 1.129, 9: 1.107 };
+const smallSample = (n) => SMALL_SAMPLE[n] || n / (n - 0.8);
+
 /* Median absolute deviation rather than standard deviation, because wearable
    and reaction-time data both produce occasional garbage readings and one bad
    night should not inflate the spread everything else is judged against. */
-function robustZ(value, history) {
+function robustZ(value, history, prior = null) {
+  if (prior) return borrowedZ(value, history, prior);
   if (value == null || history.length < MIN_BASELINE_WEEKS) return null;
   const med = median(history);
   const mad = median(history.map((h) => Math.abs(h - med)));
@@ -66,6 +99,23 @@ function robustZ(value, history) {
   const scale = Math.max(mad, floor);
 
   return clamp((0.6745 * (value - med)) / scale);
+}
+
+/* A deviation that can start from a single earlier week. The level is still the
+   person's own median; the spread blends the borrowed one with their own once they
+   have three weeks. The comparison is widened by how unsure the level itself is,
+   since a median of one or two weeks is a rough guess: comparing against one week
+   is comparing two noisy weeks with each other. */
+function borrowedZ(value, history, prior) {
+  const n = history.length;
+  if (value == null || n < 1) return null;
+  const med = median(history);
+  const borrowed = prior.relative != null ? Math.abs(med) * prior.relative : prior.absolute;
+  if (!(borrowed > 0)) return null;
+  const own = n >= 3 ? median(history.map((h) => Math.abs(h - med))) * smallSample(n) : 0;
+  const weight = n >= 3 ? n : 0; // one or two weeks say nothing about their own spread
+  const spread = Math.max((PRIOR_WEEKS * borrowed + weight * own) / (PRIOR_WEEKS + weight), borrowed * PRIOR_FLOOR);
+  return clamp((0.6745 * (value - med)) / (spread * Math.sqrt(1 + 1 / n)));
 }
 
 function clamp(z) {
@@ -119,13 +169,13 @@ function series(buckets) {
 
 /* Z-score the most recent week of a series against the weeks before it, and
    return the whole oriented series so the client can plot it. */
-function channelFromSeries(seriesList, invert) {
+function channelFromSeries(seriesList, invert, prior = null) {
   if (!seriesList.length) return { z: null, weeks: [], points: [] };
   const points = seriesList.map((p) => ({ week: p.week, raw: p.value }));
   const zs = [];
   for (let i = 0; i < seriesList.length; i++) {
     const history = seriesList.slice(0, i).map((p) => p.value);
-    let z = robustZ(seriesList[i].value, history);
+    let z = robustZ(seriesList[i].value, history, prior);
     if (z != null && invert) z = -z;
     zs.push(z);
     points[i].z = z;
@@ -173,7 +223,7 @@ function channelFrom(parts) {
 /* ---------------- channels ---------------- */
 
 function autonomicChannel(metrics, anchor) {
-  const from = (key, invert) => channelFromSeries(series(bucket(metrics, "date", (r) => r[key], anchor)), invert);
+  const from = (key, invert) => channelFromSeries(series(bucket(metrics, "date", (r) => r[key], anchor)), invert, BORROWED[key]);
   return channelFrom([
     { key: "hrv_ms", channel: from("hrv_ms", true) },          // lower HRV is worse
     { key: "rhr_bpm", channel: from("rhr_bpm", false) },       // higher resting heart rate is worse
@@ -290,9 +340,19 @@ function psychologicalChannel(daily, weekly, journal, anchor) {
    the interesting quantity is the disagreement, not either number. */
 function sleepPerceptionGap(daily, metrics, anchor) {
   const rated = channelFromSeries(series(bucket(daily, "date", (r) => r.sleep_quality_0_10, anchor)), true);
-  const measured = channelFromSeries(series(bucket(metrics, "date", (r) => r.sleep_efficiency, anchor)), true);
+  const measured = channelFromSeries(series(bucket(metrics, "date", (r) => r.sleep_efficiency, anchor)), true, BORROWED.sleep_efficiency);
+  if (!isCurrent(rated, anchor) || !isCurrent(measured, anchor)) return null;
   if (rated.z == null || measured.z == null) return null;
   return rated.z - measured.z;
+}
+
+/* Whether a channel has anything in the last seven days. A channel's newest
+   point can be weeks old when someone stops logging it, and a pattern named from
+   that point would describe a week that is long over as if it were this one. */
+function isCurrent(channel, anchor) {
+  const points = (channel && channel.points) || [];
+  if (!anchor || !points.length) return false;
+  return points[points.length - 1].week === windowStart(anchor, anchor);
 }
 
 /* ---------------- states ---------------- */
@@ -301,10 +361,42 @@ function sleepPerceptionGap(daily, metrics, anchor) {
    two consecutive weeks. One week over the line is what noise looks like, and
    naming a state off a single reading is how this model would start inventing
    findings. */
-function sustained(channel, cfg) {
-  const zs = (channel.points || []).map((p) => p.z).filter((z) => z != null);
-  if (zs.length < cfg.persistence) return false;
-  return zs.slice(-cfg.persistence).every((z) => z >= cfg.notable);
+function sustained(channel, cfg, anchor) {
+  const points = (channel.points || []).filter((p) => p.z != null);
+  if (points.length < cfg.persistence) return false;
+  const tail = points.slice(-cfg.persistence);
+  /* The weeks have to be this week and the ones straight before it. Two bad
+     weeks with a gap between them, or two bad weeks a month ago, are not a
+     pattern that is holding now. */
+  if (anchor && tail[tail.length - 1].week !== windowStart(anchor, anchor)) return false;
+  for (let i = 1; i < tail.length; i++) {
+    if (Date.parse(tail[i].week) - Date.parse(tail[i - 1].week) !== 7 * DAY_MS) return false;
+  }
+  return tail.every((p) => p.z >= cfg.notable);
+}
+
+const CHANNEL_NAMES = { autonomic: "Body", cognitive: "Brain", psychological: "Life" };
+const FILL_IN = {
+  autonomic: "Sync your wearable, or add last night by hand in Data Sources.",
+  cognitive: "Take the three-minute reaction test, ideally at your usual hour.",
+  psychological: "Do a check-in, or write in the journal if reading is on.",
+};
+
+/* What Today says when a channel someone uses has gone quiet. Naming a pattern
+   without it would mean guessing at the one part that is missing. */
+function waitingState(missing) {
+  const names = missing.map((k) => CHANNEL_NAMES[k]);
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} And ${names[names.length - 1]}`;
+  return {
+    key: "waiting",
+    name: `Waiting On ${list}`,
+    technicalName: "Incomplete Week",
+    detail: `${list} had nothing new in the last seven days, so Myaku is not naming a pattern from older readings.`,
+    tone: "info",
+    guidance: missing.map((k) => FILL_IN[k]),
+    support: false,
+    missing,
+  };
 }
 
 function nameState(A, C, P) {
@@ -375,7 +467,7 @@ const PLAIN_STATES = {
     tone: "warn",
     detail: "Your body is recovered, but you are slower and you are feeling it. Rest alone may not fix this one.",
     guidance: [
-      "Look at what is taking your say away, since low control often sits behind this.",
+      "Look at what is taking choices out of your hands, since low control often sits behind this.",
       "Protect a consistent bedtime, even if your total sleep already looks fine.",
       "Tell one person you trust how the week is actually going.",
     ],
@@ -403,7 +495,7 @@ const PLAIN_STATES = {
   convergent: {
     name: "Everything Is Strained",
     tone: "bad",
-    detail: "Your body, your reaction time, and how you feel are all worse than your normal at the same time.",
+    detail: "Your body, your reaction time, and how you feel are all under more strain than usual at the same time.",
     guidance: [
       "This is the pattern worth acting on rather than waiting out.",
       "Talk to your athletic trainer, a sports psychologist, or campus counselling.",
@@ -421,8 +513,22 @@ const PLAIN_STATES = {
   },
 };
 
-function describeState(state, psych, cfg) {
-  const plain = PLAIN_STATES[state.key] || {};
+/* A state is named from channels that have held past the bar, so in the first week a
+   channel moves the name does not count it yet. These say so, instead of calling a
+   body recovered in the same week its own card says otherwise. */
+const NEW_THIS_WEEK = {
+  autonomic: "Your body moved this week too, though one week is not a pattern yet.",
+  cognitive: "Your reaction time moved this week too, though one week is not a pattern yet.",
+  psychological: "Your check-ins moved this week too, though one week is not a pattern yet.",
+};
+const WITHOUT_BODY = { cogpsy: "You are slower and you are feeling it, and rest alone may not fix this one." };
+
+function describeState(state, psych, cfg, fresh = []) {
+  const plain = { ...(PLAIN_STATES[state.key] || {}) };
+  if (fresh.length) {
+    const base = fresh.includes("autonomic") && WITHOUT_BODY[state.key] ? WITHOUT_BODY[state.key] : state.key === "aligned" ? "Nothing has held long enough to name." : plain.detail;
+    plain.detail = `${base} ${NEW_THIS_WEEK[fresh[0]]}`;
+  }
   /* Three straight weeks well above normal on the psychological channel earns a
      pointer toward a person, whatever the other channels are doing. */
   const recent = (psych.points || []).map((p) => p.z).filter((z) => z != null).slice(-3);
@@ -455,10 +561,18 @@ function compute({ metrics = [], sessions = [], daily = [], weekly = [], journal
   const c = cognitiveChannel(sessions, anchor);
   const p = psychologicalChannel(daily, weekly, journal, anchor);
 
+  /* Each channel's reading for the last seven days, or null when nothing in
+     them. Gaps and the named pattern use only these, so an old reading is never
+     compared against a new one as if they described the same week. */
+  const fresh = { autonomic: isCurrent(a, anchor), cognitive: isCurrent(c, anchor), psychological: isCurrent(p, anchor) };
+  const za = fresh.autonomic ? a.z : null;
+  const zc = fresh.cognitive ? c.z : null;
+  const zp = fresh.psychological ? p.z : null;
+
   const gaps = {
-    cognitiveVsAutonomic: c.z != null && a.z != null ? c.z - a.z : null,
-    psychologicalVsAutonomic: p.z != null && a.z != null ? p.z - a.z : null,
-    cognitiveVsPsychological: c.z != null && p.z != null ? c.z - p.z : null,
+    cognitiveVsAutonomic: zc != null && za != null ? zc - za : null,
+    psychologicalVsAutonomic: zp != null && za != null ? zp - za : null,
+    cognitiveVsPsychological: zc != null && zp != null ? zc - zp : null,
     sleepFeltVsMeasured: sleepPerceptionGap(daily, metrics, anchor),
   };
 
@@ -469,34 +583,53 @@ function compute({ metrics = [], sessions = [], daily = [], weekly = [], journal
     describeGap(gaps.sleepFeltVsMeasured, cfg.gap, "Your nights are rating worse than they are measuring.", "Your sleep is measuring worse than it is feeling."),
   ].filter(Boolean);
 
-  const usable = [a, c, p].filter((ch) => ch.z != null).length;
+  const usable = [za, zc, zp].filter((z) => z != null).length;
   const depth = Math.max(a.weeks, c.weeks, p.weeks);
   let confidence = "calibrating";
   if (usable >= 2 && depth >= MIN_BASELINE_WEEKS + 1) confidence = "established";
   else if (usable >= 1) confidence = "provisional";
 
+  const held = {
+    autonomic: sustained(a, cfg, anchor),
+    cognitive: sustained(c, cfg, anchor),
+    psychological: sustained(p, cfg, anchor),
+  };
+
+  /* A channel someone uses, meaning one with enough history to be read at all,
+     that has gone quiet this week. A channel they have never set up, like Body
+     for someone without a wearable, is not waited on. */
+  const missing = Object.entries({ autonomic: a, cognitive: c, psychological: p })
+    .filter(([key, ch]) => !fresh[key] && (ch.points || []).some((pt) => pt.z != null))
+    .map(([key]) => key);
+
+  let state = null;
+  if (confidence !== "calibrating") {
+    state = missing.length
+      ? waitingState(missing)
+      : describeState(nameState(held.autonomic, held.cognitive, held.psychological), p, cfg,
+        Object.entries({ autonomic: za, cognitive: zc, psychological: zp }).filter(([key, z]) => z != null && z >= cfg.notable && !held[key]).map(([key]) => key));
+  } else if (missing.length) {
+    /* Everything has gone quiet. There was a reading before, so saying "still
+       learning" would be wrong; the reading is paused until something arrives. */
+    state = waitingState(missing);
+    confidence = "paused";
+  }
+
   return {
     channels: {
-      autonomic: { z: a.z, weeks: a.weeks, points: a.points, parts: a.parts || {} },
-      cognitive: { z: c.z, weeks: c.weeks, points: c.points, parts: c.parts || {} },
-      psychological: { z: p.z, weeks: p.weeks, points: p.points, parts: p.parts || {} },
+      autonomic: { z: a.z, weeks: a.weeks, points: a.points, parts: a.parts || {}, current: fresh.autonomic },
+      cognitive: { z: c.z, weeks: c.weeks, points: c.points, parts: c.parts || {}, current: fresh.cognitive },
+      psychological: { z: p.z, weeks: p.weeks, points: p.points, parts: p.parts || {}, current: fresh.psychological },
     },
     anchor,
     gaps,
     readings,
-    state:
-      confidence === "calibrating"
-        ? null
-        : describeState(nameState(sustained(a, cfg), sustained(c, cfg), sustained(p, cfg)), p, cfg),
-    sustained: {
-      autonomic: sustained(a, cfg),
-      cognitive: sustained(c, cfg),
-      psychological: sustained(p, cfg),
-    },
+    state,
+    sustained: held,
     confidence,
     sensitivity: SENSITIVITY[sensitivity] ? sensitivity : DEFAULT_SENSITIVITY,
     thresholds: cfg,
   };
 }
 
-module.exports = { compute, weekStart, windowStart, SENSITIVITY, DEFAULT_SENSITIVITY, PLAIN_STATES, MIN_BASELINE_WEEKS };
+module.exports = { compute, weekStart, windowStart, robustZ, BORROWED, SENSITIVITY, DEFAULT_SENSITIVITY, PLAIN_STATES, MIN_BASELINE_WEEKS };

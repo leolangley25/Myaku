@@ -26,6 +26,14 @@ test("every research link on a page is in the works cited list", () => {
   assert.deepEqual(missing, [], "add these to scripts/make-references.js");
 });
 
+test("every study a step links to is in the works cited list", () => {
+  const listed = new Set(REFS.map((r) => r.url));
+  const src = fs.readFileSync(path.join(ROOT, "server", "coach.js"), "utf8");
+  const links = [...src.matchAll(/url: "(https:[^"]+)"/g)].map((m) => m[1]);
+  assert.ok(links.length >= 10);
+  assert.deepEqual(links.filter((u) => !listed.has(u)), [], "add these to scripts/make-references.js");
+});
+
 test("every source is complete, in a known group, and listed once", () => {
   const groups = new Set(GROUPS.map((g) => g.id));
   const urls = new Set();

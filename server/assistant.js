@@ -111,7 +111,7 @@ function topicsFor(question) {
 /* Everything the model is allowed to know, in the order an athlete would ask
    about it. Plain lines rather than JSON, because the answers quote them back.
    With a question, only the sections that question is about are included. */
-function factSheet({ today, user, divergence, progress, body, brain, life, trends, schedule, caffeine, question }) {
+function factSheet({ today, user, divergence, progress, body, brain, life, trends, schedule, caffeine, coach, question }) {
   const wanted = topicsFor(question);
   const wants = (key) => !wanted || wanted.has(key);
   const lines = [];
@@ -122,15 +122,32 @@ function factSheet({ today, user, divergence, progress, body, brain, life, trend
   push("Sensitivity", divergence.sensitivity);
   push(
     "Confidence",
-    `${divergence.confidence}${divergence.confidence !== "established" ? " (a channel needs four weeks of history before a pattern is named)" : ""}`
+    `${divergence.confidence}${divergence.confidence !== "established" ? " (Body can be read from its second week of wearable data; Brain and Life need four weeks of history before a pattern is named)" : ""}`
   );
 
   if (divergence.state) {
     const plain = PLAIN_STATES[divergence.state.key] || {};
     push("Current pattern", `${divergence.state.name} — ${divergence.state.detail}`);
-    if (plain.guidance && plain.guidance.length) push("Guidance already shown", plain.guidance.join(" "));
+    if (!coach && plain.guidance && plain.guidance.length) push("Guidance already shown", plain.guidance.join(" "));
   } else {
     push("Current pattern", "none named yet, because there is not enough history");
+  }
+
+  /* The coach has already chosen one step for today from this athlete's own data and
+     history. The assistant explains it and never invents a competing one. */
+  if (coach) {
+    lines.push("", "TODAY'S STEP, already chosen from their data. Point to this instead of inventing other advice:");
+    if (coach.step) {
+      lines.push(`- ${coach.step.title} ${coach.step.how}`);
+      lines.push(`- Reason given: ${coach.step.why}`);
+      coach.step.evidence.forEach((e) => lines.push(`- Seen in the data: ${e}`));
+      lines.push(`- They have ${coach.step.picked ? "said yes to it" : "not picked it yet"}`);
+    } else lines.push("- No step today. An ordinary day needs no advice, so do not add any.");
+    if (coach.experiment) lines.push(`- Experiment they are running on themselves: ${coach.experiment}`);
+    if (coach.works.length) {
+      lines.push("", "WHAT HAS WORKED FOR THEM BEFORE:");
+      coach.works.forEach((w) => lines.push(`- ${w.title} (${w.label}) ${w.line}`));
+    }
   }
 
   lines.push("", "CHANNELS, measured against this athlete's own history:");

@@ -98,7 +98,7 @@
     setStatus(saveStatus, "error", "Changed, but not saved yet.");
   }
 
-  ["pvt-time", "checkin-time", "weekly-time", "weekly-day"].forEach((id) =>
+  ["pvt-time", "checkin-time", "weekly-time", "weekly-day", "plan-on"].forEach((id) =>
     document.getElementById(id).addEventListener("change", markDirty)
   );
 
@@ -106,6 +106,7 @@
     try {
       const { prefs } = await M.api("/api/reminders");
       enabled.checked = prefs.enabled;
+      document.getElementById("plan-on").checked = prefs.planOn;
       document.getElementById("pvt-time").value = prefs.pvtTime;
       document.getElementById("checkin-time").value = prefs.checkinTime;
       document.getElementById("weekly-day").value = String(prefs.weeklyDay);
@@ -139,6 +140,7 @@
           checkinTime: document.getElementById("checkin-time").value,
           weeklyDay: Number(document.getElementById("weekly-day").value),
           weeklyTime: document.getElementById("weekly-time").value,
+          planOn: document.getElementById("plan-on").checked,
         },
       });
       if (!quiet) setStatus(saveStatus, "ok", enabled.checked ? "Saved. Reminders will follow this schedule." : "Saved. Reminders are paused.");

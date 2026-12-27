@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Myaku — What Works</title>
+  <meta name="theme-color" content="#0f1113" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Myaku" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div class="screen">
+    <header class="nav-large">
+      <div class="eyebrow">Your Steps</div>
+      <h1 class="large-title">What Works</h1>
+      <p class="nav-sub">Which steps have made a difference for you, judged by your own readings.</p>
+    </header>
+
+    <section class="section" id="running-section" hidden>
+      <div class="section-header">Running Now</div>
+      <div class="card" id="running"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">What Works For You</div>
+      <div class="group" id="works"><p class="empty" style="padding:18px;">Loading your steps.</p></div>
+      <p class="footnote secondary" style="margin-top:10px;padding:0 4px;">
+        Hard weeks often ease by themselves, so the days you skipped a step are counted beside the days you did it.
+      </p>
+    </section>
+
+    <section class="section" id="next-section">
+      <div class="section-header">Try An Experiment</div>
+      <div class="card">
+        <p class="body">Pick one change and let your own days be the test. One runs at a time.</p>
+        <div class="xp-choice" id="designs" role="radiogroup" aria-label="Kind Of Test"></div>
+      </div>
+      <div class="group" id="try-next" style="margin-top:12px;"></div>
+      <p class="status-line" id="try-status" aria-live="polite"></p>
+    </section>
+
+    <section class="section" id="finished-section" hidden>
+      <div class="section-header">Finished Experiments</div>
+      <div class="group" id="finished"></div>
+    </section>
+
+    <section class="section" id="recent-section" hidden>
+      <div class="section-header">Recent Steps</div>
+      <div class="group" id="recent"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">Research Mode</div>
+      <div class="card">
+        <div class="spread">
+          <label for="research" class="row-main">
+            <span class="row-title">Leave Some Days Blank</span>
+            <span class="row-sub">About three days in ten get no step, chosen by chance.</span>
+          </label>
+          <span class="switch"><input type="checkbox" role="switch" id="research" /><span class="knob" aria-hidden="true"></span></span>
+        </div>
+        <p class="footnote secondary" style="margin-top:12px;">
+          Comparing blank days with ordinary ones is the only fair way to tell whether steps help at all.
+          Steps about held strain, harsh self-talk, or losing your reasons for playing are never left out.
+        </p>
+        <p class="body" id="research-line" style="margin-top:12px;" hidden></p>
+        <a class="btn btn-tinted btn-block" href="/api/plan/export.csv" style="margin-top:14px;">Download My Steps</a>
+      </div>
+      <p class="footnote secondary" style="margin-top:10px;padding:0 4px;">
+        <a class="inline-link" href="method.html#suggestions">How Steps Are Chosen</a>
+      </p>
+    </section>
+
+    <div style="height:24px;"></div>
+  </div>
+
+  <script src="js/motion.js"></script>
+  <script src="js/explain.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/coach.js"></script>
+  <script src="js/plan.js"></script>
+</body>
+</html>

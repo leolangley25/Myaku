@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Myaku — On Your iPhone</title>
+  <meta name="theme-color" content="#0f1113" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Myaku" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div class="screen">
+    <header class="nav-large">
+      <div class="eyebrow">Setup</div>
+      <h1 class="large-title">On Your iPhone</h1>
+      <p class="nav-sub">Myaku as an app on your Home Screen, with reminders, while everything still runs on your computer.</p>
+    </header>
+
+    <section class="section">
+      <div id="phone-state" aria-live="polite"><div class="card"><p class="body">Checking.</p></div></div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">Good To Know</div>
+      <div class="group">
+        <div class="row" style="align-items:flex-start;"><span class="row-main">
+          <span class="row-title">Your Computer Stays On</span>
+          <span class="row-sub">The phone reaches the server on your computer, so the computer has to be awake with the tunnel window open.</span>
+        </span></div>
+        <div class="row" style="align-items:flex-start;"><span class="row-main">
+          <span class="row-title">New Address Each Time</span>
+          <span class="row-sub">The address changes whenever the tunnel restarts, and the old Home Screen icon stops working, so add it again from the new code. Your account and data stay the same. A named tunnel on a domain you own keeps one address for good.</span>
+        </span></div>
+        <div class="row" style="align-items:flex-start;"><span class="row-main">
+          <span class="row-title">Wearables Connect Here</span>
+          <span class="row-sub">Connect Google Health from this computer once. The phone then reads the same connection.</span>
+        </span></div>
+        <div class="row" style="align-items:flex-start;"><span class="row-main">
+          <span class="row-title">No App Store Needed</span>
+          <span class="row-sub">A Home Screen app gets its own icon, full screen, and notifications on iOS 16.4 and later.</span>
+        </span></div>
+      </div>
+    </section>
+
+    <div style="height:24px;"></div>
+  </div>
+
+  <script src="js/motion.js"></script>
+  <script src="js/explain.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/phone.js"></script>
+</body>
+</html>

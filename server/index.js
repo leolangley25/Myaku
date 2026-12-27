@@ -6,6 +6,7 @@
  * an explicit list of public files is ever served.
  */
 
+const fs = require("fs");
 const path = require("path");
 try {
   process.loadEnvFile(path.join(__dirname, "..", ".env"));
@@ -40,6 +41,9 @@ const schedule = require("./schedule");
 const assistant = require("./assistant");
 const journalModel = require("./journal");
 const reader = require("./reader");
+const firstWeeks = require("./start");
+const { mountCoach } = require("./routes/coach");
+const { createCredentials, isLocalRequest } = require("./credentials");
 
 /* Myaku was built around college athletes, and they still get the most from it.
    A high school runner, a club swimmer and someone training on their own have the
@@ -57,6 +61,9 @@ const PUBLIC_ROOT = path.join(__dirname, "..");
 
 const secret = security.loadSecret(dataDir);
 const sealer = security.tokenSealer(secret);
+const credentials = createCredentials(dataDir, sealer);
+/* A provider's OAuth client, from the environment or from Data Sources. */
+const configFor = (provider, origin) => provider.config(origin, credentials.get(provider.id));
 const store = new SqliteSessionStore(db);
 const vapid = reminders.loadVapid(dataDir);
 const push = reminders.createPusher(vapid, process.env.VAPID_SUBJECT || "mailto:support@myaku.app");
@@ -172,7 +179,7 @@ const originOf = (req) => process.env.PUBLIC_ORIGIN || `${req.protocol}://${req.
 const q = {
   insertUser: db.prepare("INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)"),
   userByEmail: db.prepare("SELECT * FROM users WHERE email = ?"),
-  userById: db.prepare("SELECT id, name, email, created_at, sensitivity, onboarded_at, assistant_opt_in FROM users WHERE id = ?"),
+  userById: db.prepare("SELECT id, name, email, created_at, sensitivity, onboarded_at, assistant_opt_in, research_mode FROM users WHERE id = ?"),
   passwordHash: db.prepare("SELECT password_hash FROM users WHERE id = ?"),
   setSensitivity: db.prepare("UPDATE users SET sensitivity = ? WHERE id = ?"),
   setOnboarded: db.prepare("UPDATE users SET onboarded_at = datetime('now') WHERE id = ? AND onboarded_at IS NULL"),
@@ -229,6 +236,8 @@ const q = {
       median_rt, mean_reciprocal, sd_rt, sem_rt, lapses, false_starts, caffeine_minutes_prior, device, local_time, valid)
     VALUES (?, ?, datetime('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`),
   allPvt: db.prepare("SELECT * FROM pvt_sessions WHERE user_id = ? ORDER BY date"),
+  // In the order they were taken, for saying where the newest one sits.
+  pvtInOrder: db.prepare("SELECT * FROM pvt_sessions WHERE user_id = ? ORDER BY id"),
   recentPvt: db.prepare("SELECT * FROM pvt_sessions WHERE user_id = ? ORDER BY id DESC LIMIT 20"),
   pvtOn: db.prepare("SELECT COUNT(*) AS n FROM pvt_sessions WHERE user_id = ? AND date = ?"),
   pvtBetween: db.prepare("SELECT COUNT(*) AS n FROM pvt_sessions WHERE user_id = ? AND date BETWEEN ? AND ?"),
@@ -285,11 +294,35 @@ const q = {
      its own so the setup portal can write it without clearing the usual levels. */
   setProfile: db.prepare(`
     INSERT INTO calibration (user_id, audience, sport, training_days, season_phase, wake_time, setup_version, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, 2, datetime('now'))
+    VALUES (?, ?, ?, ?, ?, ?, 3, datetime('now'))
     ON CONFLICT(user_id) DO UPDATE SET
       audience=excluded.audience, sport=excluded.sport, training_days=excluded.training_days,
-      season_phase=excluded.season_phase, wake_time=excluded.wake_time, setup_version=2,
+      season_phase=excluded.season_phase, wake_time=excluded.wake_time, setup_version=3,
       updated_at=datetime('now')`),
+  /* The three setup groups the first weeks are built from. A skipped question is
+     sent as null and leaves an earlier answer in place. */
+  setSleepTiming: db.prepare(`UPDATE calibration SET
+      school_bed = COALESCE(?, school_bed), school_wake = COALESCE(?, school_wake),
+      free_bed = COALESCE(?, free_bed), free_wake = COALESCE(?, free_wake),
+      typical_bedtime = COALESCE(?, typical_bedtime), wake_time = COALESCE(?, wake_time),
+      updated_at = datetime('now')
+    WHERE user_id = ?`),
+  setSleepAnswers: db.prepare(`UPDATE calibration SET
+      sleep_q_hours = COALESCE(?, sleep_q_hours), sleep_q_satisfaction = COALESCE(?, sleep_q_satisfaction),
+      sleep_q_latency = COALESCE(?, sleep_q_latency), sleep_q_waking = COALESCE(?, sleep_q_waking),
+      sleep_q_medicine = COALESCE(?, sleep_q_medicine), sleep_q_snore = COALESCE(?, sleep_q_snore),
+      sleep_q_apnea = COALESCE(?, sleep_q_apnea), updated_at = datetime('now')
+    WHERE user_id = ?`),
+  setNormalDay: db.prepare(`UPDATE calibration SET
+      base_load = COALESCE(?, base_load), base_control = COALESCE(?, base_control),
+      base_recovery = COALESCE(?, base_recovery), base_focus = COALESCE(?, base_focus),
+      base_valence = COALESCE(?, base_valence), base_arousal = COALESCE(?, base_arousal),
+      updated_at = datetime('now')
+    WHERE user_id = ?`),
+  setCheckinMoment: db.prepare(`
+    INSERT INTO reminder_prefs (user_id, checkin_time, checkin_anchor, timezone) VALUES (?, ?, ?, ?)
+    ON CONFLICT(user_id) DO UPDATE SET checkin_time = excluded.checkin_time,
+      checkin_anchor = excluded.checkin_anchor, updated_at = datetime('now')`),
   setAssistant: db.prepare("UPDATE users SET assistant_opt_in = ? WHERE id = ?"),
 
   /* The calendar. A row per entry, replaced rather than doubled when a feed is
@@ -533,6 +566,31 @@ app.post("/api/setup", requireAuth, (req, res) => {
   if (v.time(b.typicalBedtime, null)) q.setBedtime.run(uid, v.time(b.typicalBedtime, null));
   if (v.intIn(b.sleepGoalMinutes, 360, 660) != null) q.setSleepGoal.run(uid, v.intIn(b.sleepGoalMinutes, 360, 660));
 
+  /* Version three: school or work nights against free nights. The school-night
+     times also stand in as the typical bedtime and wake time the caffeine and
+     sleep pages already read. */
+  const t = (x) => v.time(x, null);
+  if ([b.schoolBed, b.schoolWake, b.freeBed, b.freeWake].some((x) => t(x))) {
+    q.setSleepTiming.run(t(b.schoolBed), t(b.schoolWake), t(b.freeBed), t(b.freeWake), t(b.schoolBed), t(b.schoolWake), uid);
+  }
+  const sleep = b.sleepAnswers || {};
+  const option = (x, top) => v.intIn(x, 0, top);
+  const yesNo = (x) => (x === true || x === 1 ? 1 : x === false || x === 0 ? 0 : null);
+  if (Object.keys(sleep).length) {
+    q.setSleepAnswers.run(
+      option(sleep.hours, 4), option(sleep.satisfaction, 4), option(sleep.latency, 3),
+      option(sleep.waking, 3), option(sleep.medicine, 3), yesNo(sleep.snore), yesNo(sleep.apnea), uid
+    );
+  }
+  const normal = b.normalDay || {};
+  if (Object.keys(normal).length) {
+    const ten = (x) => v.intIn(x, 0, 10);
+    q.setNormalDay.run(
+      ten(normal.load), ten(normal.control), ten(normal.recovery), ten(normal.focus),
+      v.numIn(normal.valence, -1, 1), v.numIn(normal.arousal, -1, 1), uid
+    );
+  }
+
   const levels = [b.baselineTraining, b.baselineAcademic, b.baselinePersonal].map((n) => v.intIn(n, 1, 7));
   if (levels.some((n) => n != null)) {
     const existing = q.calibration.get(uid) || {};
@@ -549,7 +607,19 @@ app.post("/api/setup", requireAuth, (req, res) => {
     q.setProfile.run(uid, audience, v.text(b.sport, 60), v.intIn(b.trainingDays, 0, 14), phase, v.time(b.wakeTime, null));
   }
 
-  res.json({ ok: true, calibration: q.calibration.get(uid) || null });
+  const cal = q.calibration.get(uid) || null;
+  res.json({ ok: true, calibration: cal, dayZero: firstWeeks.dayZero(cal || {}) });
+});
+
+/* The moment the athlete chose for their check-in, and the time the reminder
+   goes out. Saved from setup without touching the other reminder settings. */
+app.post("/api/reminders/moment", requireAuth, (req, res) => {
+  const b = req.body || {};
+  const anchor = reminders.CHECKIN_ANCHORS[b.anchor] ? String(b.anchor) : null;
+  const time = v.time(b.time, null) || (anchor ? reminders.CHECKIN_ANCHORS[anchor].time : null);
+  if (!time) return sendError(res, 400, "Pick a moment or a time for the check-in");
+  q.setCheckinMoment.run(req.session.userId, time, anchor, v.timezone(b.timezone || "UTC"));
+  res.json({ ok: true, anchor, time });
 });
 
 /* Bedtime alone, from the caffeine page, without touching the rest of the
@@ -587,7 +657,10 @@ app.post("/api/checkin/daily", requireAuth, (req, res) => {
     v.numIn(b.valence, -1, 1), v.numIn(b.arousal, -1, 1),
     v.tags(b.attribution)
   );
-  res.json({ ok: true, date });
+  /* One line back, against the same reference the early readings use. */
+  const uid = req.session.userId;
+  const echo = firstWeeks.echoCheckin(q.dailyOn.get(uid, date), { cal: q.calibration.get(uid) || {}, daily: q.allDaily.all(uid) });
+  res.json({ ok: true, date, echo });
 });
 
 app.get("/api/checkin/weekly", requireAuth, (req, res) => {
@@ -663,7 +736,12 @@ app.post("/api/pvt", requireAuth, (req, res) => {
     v.text(b.device, 60),
     v.time(req.get("x-local-time"), null)
   );
-  res.json({ ok: true, caffeineMinutesPrior: minutesPrior, thisWeek: q.pvtBetween.get(uid, shiftDate(today, -6), today).n });
+  res.json({
+    ok: true,
+    caffeineMinutesPrior: minutesPrior,
+    thisWeek: q.pvtBetween.get(uid, shiftDate(today, -6), today).n,
+    echo: firstWeeks.echoPvt(q.pvtInOrder.all(uid)),
+  });
 });
 
 /* ---------------- channel A ---------------- */
@@ -736,28 +814,46 @@ app.post("/api/metrics", requireAuth, (req, res) => {
   res.json({ ok: true, stored, skipped: rows.length - stored });
 });
 
-/* The Apple Health export, streamed straight from the request into the parser. */
+/* The Apple Health export. An unzipped export.xml is streamed straight from the
+   request into the parser. The export.zip the Health app shares is saved to a
+   temporary file first, because a zip says where its entries are at its end, and
+   the export.xml inside it is then streamed out and read the same way. */
+const zip = require("./integrations/zip");
 app.post("/api/import/apple-health", requireAuth, asyncHandler(async (req, res) => {
   const type = String(req.get("content-type") || "");
-  if (/zip/.test(type)) {
-    return sendError(res, 415, "Unzip the export first, then choose the export.xml file inside it");
+  let input = req;
+  let temp = null;
+  try {
+    if (/zip/.test(type)) {
+      temp = path.join(dataDir, `upload-${crypto.randomBytes(8).toString("hex")}.zip`);
+      await require("stream/promises").pipeline(req, fs.createWriteStream(temp));
+      const entry = await zip.findEntry(temp, (name) => /(^|\/)export\.xml$/.test(name));
+      if (!entry) return sendError(res, 422, "That archive has no export.xml inside, so check it is the Apple Health export");
+      input = zip.entryStream(temp, entry);
+    }
+    const { records, rows } = await parseAppleHealth(input);
+    if (!records) {
+      return sendError(res, 422, "That file had no heart rate or sleep records, so check it is the Apple Health export");
+    }
+    const uid = req.session.userId;
+    const stored = upsertMetricRows(uid, rows, "apple_health");
+    q.upsertIntegration.run(uid, "apple_health");
+    q.setSynced.run(stored, uid, "apple_health");
+    res.json({ ok: true, records, days: stored });
+  } catch (err) {
+    // A damaged or cut-off archive fails inside the inflate step.
+    if (!temp || res.headersSent) throw err;
+    sendError(res, err.status || 422, err.status ? err.message : "That archive could not be read to the end, so export it again or unzip it and choose export.xml");
+  } finally {
+    if (temp) fs.promises.rm(temp, { force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {});
   }
-  const { records, rows } = await parseAppleHealth(req);
-  if (!records) {
-    return sendError(res, 422, "That file had no heart rate or sleep records, so check it is export.xml");
-  }
-  const uid = req.session.userId;
-  const stored = upsertMetricRows(uid, rows, "apple_health");
-  q.upsertIntegration.run(uid, "apple_health");
-  q.setSynced.run(stored, uid, "apple_health");
-  res.json({ ok: true, records, days: stored });
 }));
 
 /* ---------------- wearable integrations ---------------- */
 
 async function withFreshToken(uid, providerId, fn) {
   const provider = PROVIDERS[providerId];
-  const cfg = provider.config(process.env.PUBLIC_ORIGIN || "");
+  const cfg = configFor(provider, process.env.PUBLIC_ORIGIN || "");
   if (!cfg) throw Object.assign(new Error("This provider is not configured on the server"), { status: 503 });
 
   const row = q.tokenFor.get(uid, providerId);
@@ -814,20 +910,22 @@ app.get("/api/integrations", requireAuth, (req, res) => {
     id: p.id,
     label: p.label,
     kind: "oauth",
-    available: !!p.config(origin),
+    available: !!configFor(p, origin),
+    /* Where its OAuth client comes from: the environment, Data Sources, or nowhere. */
+    configuredBy: p.config(origin) ? "server" : credentials.get(p.id) ? "app" : null,
     connected: !!q.tokenFor.get(uid, p.id),
     ...(rows[p.id] || {}),
   }));
   const imports = ["apple_health", "csv", "manual", "demo"]
     .filter((id) => id !== "demo" || rows.demo)
     .map((id) => ({ id, kind: id === "demo" ? "demo" : "import", connected: !!rows[id], ...(rows[id] || {}) }));
-  res.json({ providers: [...oauth, ...imports], metricDays: counters.metrics.get(uid).n });
+  res.json({ providers: [...oauth, ...imports], metricDays: counters.metrics.get(uid).n, local: isLocalRequest(req) });
 });
 
 app.get("/api/integrations/:provider/start", requireAuth, (req, res) => {
   const provider = PROVIDERS[req.params.provider];
   if (!provider) return res.redirect("/sources.html?error=unknown");
-  const cfg = provider.config(originOf(req));
+  const cfg = configFor(provider, originOf(req));
   if (!cfg) return res.redirect(`/sources.html?error=not-configured&provider=${provider.id}`);
 
   const state = crypto.randomBytes(24).toString("base64url");
@@ -855,7 +953,7 @@ app.get("/api/integrations/:provider/callback", requireAuth, asyncHandler(async 
     return back({ error: "state" });
   }
 
-  const cfg = provider.config(originOf(req));
+  const cfg = configFor(provider, originOf(req));
   if (!cfg) return back({ error: "not-configured", provider: provider.id });
 
   try {
@@ -923,7 +1021,8 @@ app.get("/api/progress", requireAuth, (req, res) => {
     confidence: d.confidence,
     weeksNeeded: needed,
     channels: {
-      autonomic: { weeks: weeksOf(snap.metrics.map((r) => r.date)), days: metrics.n },
+      // Body borrows its spread, so one earlier week is enough to compare against.
+      autonomic: { weeks: weeksOf(snap.metrics.map((r) => r.date)), days: metrics.n, needed: 2 },
       cognitive: { weeks: weeksOf(snap.sessions.map((r) => r.date)), sessions: pvt.n },
       psychological: {
         weeks: weeksOf([...snap.daily.map((r) => r.date), ...snap.weekly.map((r) => r.week_start)]),
@@ -953,6 +1052,98 @@ app.get("/api/progress", requireAuth, (req, res) => {
     firstDay: [metrics.first, daily.first, pvt.first].filter(Boolean).sort()[0] || null,
   });
 });
+
+/* ---------------- the first three weeks ---------------- */
+
+/* Everything Myaku can honestly say before its own reading is ready: what setup
+   gave back, the ladder toward a first reading, early readings against where the
+   athlete started, the first-week report, and small findings in their own data. */
+app.get("/api/start", requireAuth, (req, res) => {
+  const uid = req.session.userId;
+  const today = localDate(req);
+  const cal = q.calibration.get(uid) || {};
+  const snap = snapshot(uid);
+  const d = compute({ ...snap, today });
+  const counts = { daily: counters.daily.get(uid).n, pvt: counters.pvt.get(uid).n, metrics: counters.metrics.get(uid).n };
+  const firstDay = [counters.metrics.get(uid).first, counters.daily.get(uid).first, counters.pvt.get(uid).first, counters.journal.get(uid).first]
+    .filter(Boolean).map((x) => String(x).slice(0, 10)).sort()[0] || null;
+  const hasWearable = q.integrations.all(uid).some((i) => ["whoop", "google", "apple_health"].includes(i.provider));
+  const inputs = { cal, daily: snap.daily, sessions: snap.sessions, metrics: snap.metrics, journal: snap.journal, today };
+
+  res.json({
+    today,
+    firstDay,
+    priorDays: firstWeeks.PRIOR_DAYS,
+    dayZero: firstWeeks.dayZero(cal),
+    ladder: firstWeeks.ladder({ cal, counts, firstDay, today, confidence: d.confidence }),
+    early: d.confidence === "established" ? null : firstWeeks.early(inputs),
+    firstWeek: firstWeeks.firstWeek({ ...inputs, firstDay, hasWearable }),
+    discoveries: firstWeeks.discoveries(inputs),
+  });
+});
+
+/* ---------------- provider setup from the app ---------------- */
+
+/* What Data Sources needs to walk someone through registering an OAuth client:
+   whether one exists, where it came from, the exact redirect address to copy,
+   and whether this browser is on the computer running Myaku. */
+app.get("/api/integrations/:provider/setup", requireAuth, (req, res) => {
+  const provider = PROVIDERS[req.params.provider];
+  if (!provider) return sendError(res, 404, "That provider is not supported");
+  const origin = originOf(req);
+  const fromServer = !!provider.config(origin);
+  const stored = credentials.get(provider.id);
+  res.json({
+    provider: provider.id,
+    configured: fromServer || !!stored,
+    configuredBy: fromServer ? "server" : stored ? "app" : null,
+    clientIdHint: stored ? `${stored.id.slice(0, 6)}…${stored.id.slice(-4)}` : null,
+    redirectUri: `${origin}/api/integrations/${provider.id}/callback`,
+    local: isLocalRequest(req),
+  });
+});
+
+/* Saving a client is limited to a browser on the computer running Myaku. Anyone
+   with an account can reach this page, and nobody should be able to point every
+   account's wearable connection at their own OAuth client from a phone. */
+app.post("/api/integrations/:provider/setup", requireAuth, (req, res) => {
+  const provider = PROVIDERS[req.params.provider];
+  if (!provider) return sendError(res, 404, "That provider is not supported");
+  if (!isLocalRequest(req)) return sendError(res, 403, "Open Myaku on the computer that runs it to do this");
+  const b = req.body || {};
+  const clientId = String(b.clientId || "").trim();
+  const clientSecret = String(b.clientSecret || "").trim();
+  if (clientId.length < 8 || clientId.length > 300 || /\s/.test(clientId)) return sendError(res, 400, "That client ID does not look right");
+  if (clientSecret.length < 8 || clientSecret.length > 300 || /\s/.test(clientSecret)) return sendError(res, 400, "That client secret does not look right");
+  credentials.set(provider.id, { clientId, clientSecret });
+  res.json({ ok: true });
+});
+
+app.delete("/api/integrations/:provider/setup", requireAuth, (req, res) => {
+  const provider = PROVIDERS[req.params.provider];
+  if (!provider) return sendError(res, 404, "That provider is not supported");
+  if (!isLocalRequest(req)) return sendError(res, 403, "Open Myaku on the computer that runs it to do this");
+  credentials.clear(provider.id);
+  res.json({ ok: true });
+});
+
+/* ---------------- on a phone ---------------- */
+
+/* The address scripts/phone.js opened for this server, and a code to scan. The
+   script writes it next to the database while the tunnel is up and removes it
+   when it stops. */
+app.get("/api/phone", requireAuth, asyncHandler(async (req, res) => {
+  let tunnel = null;
+  try {
+    tunnel = JSON.parse(fs.readFileSync(path.join(dataDir, "phone.json"), "utf8"));
+  } catch {
+    tunnel = null;
+  }
+  const url = tunnel && /^https:\/\/[a-z0-9.-]+$/i.test(String(tunnel.url || "")) ? tunnel.url : null;
+  let qr = null;
+  if (url) qr = await require("qrcode").toString(url, { type: "svg", margin: 1, color: { dark: "#000000", light: "#ffffff" } });
+  res.json({ url, qr, startedAt: tunnel ? tunnel.startedAt || null : null, onPhoneNow: !!req.get("x-forwarded-for") || !!req.get("cf-connecting-ip") });
+}));
 
 /* ---------------- divergence and analytics ---------------- */
 
@@ -1326,6 +1517,10 @@ app.post("/api/push/test", requireAuth, asyncHandler(async (req, res) => {
   res.json({ ok: true, delivered });
 }));
 
+/* ---------------- the coach ---------------- */
+
+const coachRoutes = mountCoach({ app, db, q, requireAuth, localDate, localMinutes, snapshot, prefsFor });
+
 app.get("/api/reminders", requireAuth, (req, res) => {
   const uid = req.session.userId;
   const prefs = prefsFor(uid, req);
@@ -1336,8 +1531,10 @@ app.get("/api/reminders", requireAuth, (req, res) => {
       pvtTime: prefs.pvt_time,
       pvtDays: prefs.pvt_days.split(",").map(Number),
       checkinTime: prefs.checkin_time,
+      checkinAnchor: prefs.checkin_anchor || null,
       weeklyDay: prefs.weekly_day,
       weeklyTime: prefs.weekly_time,
+      planOn: !!prefs.plan_on,
     },
     devices: q.subsFor.all(uid).length,
   });
@@ -1357,6 +1554,7 @@ app.post("/api/reminders", requireAuth, (req, res) => {
     v.intIn(b.weeklyDay, 0, 6) ?? current.weekly_day,
     v.time(b.weeklyTime, current.weekly_time)
   );
+  if (typeof b.planOn === "boolean") coachRoutes.setPlanReminders(uid, b.planOn);
   res.json({ ok: true });
 });
 
@@ -1542,6 +1740,7 @@ app.post("/api/assistant", requireAuth, assistantLimit, asyncHandler(async (req,
     life: lifeModel.compute({ daily: snap.daily, weekly: snap.weekly, journal: snap.journal, metrics: snap.metrics, today }),
     trends: trendsModel.season({ ...snap, today }),
     schedule: schedule.season({ events: q.allEvents.all(uid), metrics: snap.metrics, today }),
+    coach: coachRoutes.facts(uid, today, localMinutes(req)),
   });
 
   const history = Array.isArray((req.body || {}).history) ? req.body.history : [];
@@ -1610,10 +1809,11 @@ function start(port = process.env.PORT || 3000) {
 
   const scheduler = reminders.startScheduler({
     getUsers: () => q.enabledPrefs.all(),
-    getStatus: (uid, date) => ({
+    getStatus: (uid, date, minutes) => ({
       pvtToday: q.pvtOn.get(uid, date).n > 0,
       checkinToday: !!q.dailyOn.get(uid, date),
       weeklyDone: !!q.weeklyOn.get(uid, weekStart(date)),
+      plan: coachRoutes.reminderFor(uid, date, minutes),
     }),
     getSubscriptions: (uid) => q.subsFor.all(uid),
     alreadySent: (uid, kind, date) => !!q.wasSent.get(uid, kind, date),

@@ -29,6 +29,17 @@ function loadVapid(dataDir) {
   }
 }
 
+/* ---------------- the check-in moment ---------------- */
+
+/* Moments an athlete already has in their day, chosen in setup. `time` is only a
+   starting suggestion for the reminder, which they set themselves. */
+const CHECKIN_ANCHORS = {
+  after_practice: { label: "After Practice", said: "After practice", time: "19:00" },
+  after_class: { label: "After Class Or Work", said: "After class or work", time: "17:00" },
+  after_dinner: { label: "After Dinner", said: "After dinner", time: "20:00" },
+  before_bed: { label: "Before Bed", said: "Before bed", time: "22:00" },
+};
+
 /* ---------------- time ---------------- */
 
 /* The athlete's own local date, time, and weekday. A reminder at half past seven
@@ -76,10 +87,16 @@ function dueReminders(prefs, parts, status) {
     });
   }
   if (within(parts.minutes, toMinutes(prefs.checkin_time)) && !status.checkinToday) {
+    /* Said back in the athlete's own words. A plan tied to a moment they already
+       have ("after practice") is followed through far more often than a bare
+       intention, so the reminder names the moment rather than the clock. */
+    const anchor = CHECKIN_ANCHORS[prefs.checkin_anchor];
     due.push({
       kind: "checkin",
       title: "Daily Check-In",
-      body: "Under a minute. The first square is the only one that matters.",
+      body: anchor
+        ? `${anchor.said}, like you planned. Under a minute, and the first square is the only one that matters.`
+        : "Under a minute. The first square is the only one that matters.",
       url: "/checkin.html",
     });
   }
@@ -90,6 +107,13 @@ function dueReminders(prefs, parts, status) {
       body: "How the week went, one square per area of your life.",
       url: "/weekly.html",
     });
+  }
+  /* The day's one step, if there is one. A time the athlete chose is kept to, and a
+     step they have not seen yet goes out at the hour they usually answer. An ordinary
+     week has no step, so it sends nothing. */
+  const plan = status.plan;
+  if (plan && within(parts.minutes, toMinutes(plan.at))) {
+    due.push({ kind: plan.kind, title: plan.title, body: plan.body, url: "/index.html" });
   }
   return due;
 }
@@ -181,7 +205,7 @@ function startScheduler({ getUsers, getStatus, getSubscriptions, alreadySent, ma
     const now = new Date();
     for (const user of getUsers()) {
       const parts = localParts(user.timezone || "UTC", now);
-      const due = dueReminders(user, parts, getStatus(user.user_id, parts.date));
+      const due = dueReminders(user, parts, getStatus(user.user_id, parts.date, parts.minutes));
       for (const reminder of due) {
         if (alreadySent(user.user_id, reminder.kind, parts.date)) continue;
         const subs = getSubscriptions(user.user_id);
@@ -196,4 +220,4 @@ function startScheduler({ getUsers, getStatus, getSubscriptions, alreadySent, ma
   return { tick, stop: () => clearInterval(timer) };
 }
 
-module.exports = { loadVapid, localParts, dueReminders, remindersCalendar, createPusher, startScheduler };
+module.exports = { loadVapid, localParts, dueReminders, remindersCalendar, createPusher, startScheduler, CHECKIN_ANCHORS };

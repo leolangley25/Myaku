@@ -21,9 +21,11 @@ const GROUPS = [
   { id: "brain", title: "Brain", page: "brain.html", intro: "The three-minute reaction test and what can throw it off." },
   { id: "life", title: "Life", page: "life.html", intro: "Check-ins, the weekly reflection, and what the Life channel reads." },
   { id: "journal", title: "Journal Prompts", page: "journal.html", intro: "Where each kind of entry comes from." },
+  { id: "start", title: "Your First Weeks", page: "welcome.html?edit=1", intro: "Setup, the early readings, and what each log says back before your own history is ready." },
   { id: "reading", title: "Reading Entries", page: "journal.html#counting-section", intro: "Reading journal entries on your own computer, and how much to trust it." },
   { id: "caffeine", title: "Caffeine", page: "caffeine.html", intro: "Timing, dose, and limits." },
   { id: "trends", title: "Trends And Schedule", page: "trends.html", intro: "Workload ratios and the weeks that collide." },
+  { id: "steps", title: "Steps And Experiments", page: "plan.html", intro: "How one step is chosen, how it is worded, and how Myaku checks whether it helped." },
   { id: "later", title: "Reviewed For Later", page: null, intro: "Read while planning what comes next. Not yet part of any reading." },
 ];
 
@@ -100,7 +102,7 @@ const REFS = [
     title: "Repeated administration effects on psychomotor vigilance test performance",
     venue: "Sleep, 41(1)",
     url: "https://pubmed.ncbi.nlm.nih.gov/29126328/",
-    shapes: "Scores improve with practice, so a change across weeks is not mistaken for getting used to the test.",
+    shapes: "Speed and lapses did not steadily improve with repeated testing, so a change across weeks is not just getting used to the test.",
   },
   {
     group: "brain", authors: "Nicosia, Wang, Aschenbrenner, and colleagues", year: 2023,
@@ -247,6 +249,71 @@ const REFS = [
     shapes: "Brooding and reflecting are different, which is why no prompt asks why you feel this way and the journal watches for hard entries that circle.",
   },
 
+  /* ---------------- the first weeks ---------------- */
+  {
+    group: "start", authors: "Bender, Lawson, Werthner, and Samuels", year: 2018,
+    title: "The clinical validation of the Athlete Sleep Screening Questionnaire: an instrument to identify athletes that need further sleep assessment",
+    venue: "Sports Medicine - Open, 4, 23",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5986689/",
+    shapes: "The five sleep questions in setup and the difficulty bands they return, used under the article's open license.",
+  },
+  {
+    group: "start", authors: "Wittmann, Dinich, Merrow, and Roenneberg", year: 2006,
+    title: "Social jetlag: misalignment of biological and social time",
+    venue: "Chronobiology International, 23(1–2), 497–509",
+    url: "https://doi.org/10.1080/07420520500545979",
+    shapes: "The sleep shift between busy and free days that setup reports on day one.",
+  },
+  {
+    group: "start", authors: "Haraszti, Ella, Gyöngyösi, and colleagues", year: 2014,
+    title: "Social jetlag negatively correlates with academic performance in undergraduates",
+    venue: "Chronobiology International, 31(5), 603–612",
+    url: "https://doi.org/10.3109/07420528.2013.879164",
+    shapes: "Why that shift is worth showing to a student athlete.",
+  },
+  {
+    group: "start", authors: "Dragčević, Pandžić Jakšić, and Jakšić", year: 2024,
+    title: "Athlete biological passport: longitudinal biomarkers and statistics in the fight against doping",
+    venue: "Archives of Industrial Hygiene and Toxicology, 75(1), 24–31",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10978099/",
+    shapes: "Starting from a reference and handing over to the athlete's own data as it builds, which is how early readings are weighted.",
+  },
+  {
+    group: "start", authors: "Quer, Gouda, Galarnyk, and colleagues", year: 2020,
+    title: "Inter- and intraindividual variability in daily resting heart rate and its associations with age, sex, sleep, BMI, and time of year",
+    venue: "PLOS ONE, 15(2), e0227709",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7001906/",
+    shapes: "Resting heart rate differs so much between people that early Body readings use the athlete's own first nights, not a population range.",
+  },
+  {
+    group: "start", authors: "Yfantidou, Karagianni, Efstathiou, and colleagues", year: 2022,
+    title: "LifeSnaps, a 4-month multi-modal dataset capturing unobtrusive snapshots of our lives in the wild",
+    venue: "Scientific Data, 9, 663",
+    url: "https://doi.org/10.1038/s41597-022-01764-x",
+    shapes: "How far a weekly average of resting heart rate, heart rate variability, and sleep usually moves, which Body borrows from its second week, and the people the engine was replayed over to check it.",
+  },
+  {
+    group: "start", authors: "Croux and Rousseeuw", year: 1992,
+    title: "Time-efficient algorithms for two highly robust estimators of scale",
+    venue: "Computational Statistics, 1, 411–428",
+    url: "https://doi.org/10.1007/978-3-662-26811-7_58",
+    shapes: "The correction that stops a spread measured from only a few weeks from reading too small.",
+  },
+  {
+    group: "start", authors: "Nunes and Drèze", year: 2006,
+    title: "The endowed progress effect: how artificial advancement increases effort",
+    venue: "Journal of Consumer Research, 32(4), 504–512",
+    url: "https://doi.org/10.1086/500480",
+    shapes: "Why setup counts as the first rungs of the three-week ladder.",
+  },
+  {
+    group: "start", authors: "Gollwitzer and Sheeran", year: 2006,
+    title: "Implementation intentions and goal achievement: a meta-analysis of effects and processes",
+    venue: "Advances in Experimental Social Psychology, 38, 69–119",
+    url: "https://doi.org/10.1016/s0065-2601(06)38002-1",
+    shapes: "Why setup asks for a check-in moment you already have, and the reminder names it.",
+  },
+
   /* ---------------- reading entries ---------------- */
   {
     group: "reading", authors: "Ringwald, Taxali, Angstadt, and colleagues", year: 2026,
@@ -351,6 +418,127 @@ const REFS = [
     shapes: "Illness and injury peaked in exam weeks, which is why exams weigh heavily in the same check.",
   },
 
+  /* ---------------- steps and experiments ---------------- */
+  {
+    group: "steps", authors: "Nahum-Shani, Smith, Spring, and colleagues", year: 2018,
+    title: "Just-in-time adaptive interventions (JITAIs) in mobile health: key components and design principles for ongoing health behavior support",
+    venue: "Annals of Behavioral Medicine, 52(6), 446–462",
+    url: "https://pubmed.ncbi.nlm.nih.gov/27663578/",
+    shapes: "The structure of the coach: when to decide, what to look at, what to offer, and how to tell whether it helped.",
+  },
+  {
+    group: "steps", authors: "Kluger and DeNisi", year: 1996,
+    title: "The effects of feedback interventions on performance: a historical review, a meta-analysis, and a preliminary feedback intervention theory",
+    venue: "Psychological Bulletin, 119(2), 254–284",
+    url: "https://doi.org/10.1037/0033-2909.119.2.254",
+    shapes: "More than a third of feedback made performance worse, which is why a step is about the week and never about you.",
+  },
+  {
+    group: "steps", authors: "Gavriloff, Sheaves, Juss, and colleagues", year: 2018,
+    title: "Sham sleep feedback delivered via actigraphy biases daytime symptom reports in people with insomnia: implications for insomnia disorder and wearable devices",
+    venue: "Journal of Sleep Research, 27(6), e12726",
+    url: "https://pubmed.ncbi.nlm.nih.gov/29989248/",
+    shapes: "People told they had slept poorly felt worse all day on an invented score, so no night is ever called a bad one.",
+  },
+  {
+    group: "steps", authors: "Klasnja, Smith, Seewald, and colleagues", year: 2019,
+    title: "Efficacy of contextually tailored suggestions for physical activity: a micro-randomized optimization trial of HeartSteps",
+    venue: "Annals of Behavioral Medicine, 53(6), 573–582",
+    url: "https://pubmed.ncbi.nlm.nih.gov/30192907/",
+    shapes: "The trial design behind Research Mode, and the fading effect behind the weekly limit on steps.",
+  },
+  {
+    group: "steps", authors: "Liao, Greenewald, Klasnja, and Murphy", year: 2020,
+    title: "Personalized HeartSteps: a reinforcement learning algorithm for optimizing physical activity",
+    venue: "Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies, 4(1), 18",
+    url: "https://pubmed.ncbi.nlm.nih.gov/34527853/",
+    shapes: "Learning which suggestion suits one person as their own results come in.",
+  },
+  {
+    group: "steps", authors: "Mishra, Künzler, Kramer, and colleagues", year: 2021,
+    title: "Detecting receptivity for mHealth interventions in the natural environment",
+    venue: "Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies, 5(2), 74",
+    url: "https://pubmed.ncbi.nlm.nih.gov/34926979/",
+    shapes: "Well-timed messages were up to 40 percent better received than randomly timed ones, so reminders move to the hour you usually answer.",
+  },
+  {
+    group: "steps", authors: "Daza", year: 2018,
+    title: "Causal analysis of self-tracked time series data using a counterfactual framework for n-of-1 trials",
+    venue: "Methods of Information in Medicine, 57(1), e10–e21",
+    url: "https://pubmed.ncbi.nlm.nih.gov/29621835/",
+    shapes: "How one person's own days can be compared fairly, which is what an experiment here does.",
+  },
+  {
+    group: "steps", authors: "Wang, Wang, and Gai", year: 2021,
+    title: "A meta-analysis of the effects of mental contrasting with implementation intentions on goal attainment",
+    venue: "Frontiers in Psychology, 12, 565202",
+    url: "https://pubmed.ncbi.nlm.nih.gov/34054628/",
+    shapes: "If-then plans have a small to medium effect on reaching a goal, which is behind the planning step.",
+  },
+  {
+    group: "steps", authors: "Aspinwall and Taylor", year: 1997,
+    title: "A stitch in time: self-regulation and proactive coping",
+    venue: "Psychological Bulletin, 121(3), 417–436",
+    url: "https://pubmed.ncbi.nlm.nih.gov/9136643/",
+    shapes: "Acting before a stressful stretch arrives, which is why the calendar can prompt a step.",
+  },
+  {
+    group: "steps", authors: "Hartner-Tiefenthaler and Schoellbauer", year: 2023,
+    title: "App-based self-trainings targeting strain recovery and their effect on concentration",
+    venue: "Scientific Reports, 13, 19860",
+    url: "https://www.nature.com/articles/s41598-023-45906-6",
+    shapes: "Four weeks of recovery exercises in an app came with better concentration and less strain, behind the hour fully off.",
+  },
+  {
+    group: "steps", authors: "Mosewich, Crocker, Kowalski, and DeLongis", year: 2013,
+    title: "Applying self-compassion in sport: an intervention with women athletes",
+    venue: "Journal of Sport and Exercise Psychology, 35(5), 514–524",
+    url: "https://doi.org/10.1123/jsep.35.5.514",
+    shapes: "A week of self-compassion writing eased self-criticism for at least a month, behind the prompt called To A Teammate.",
+  },
+  {
+    group: "steps", authors: "Jamieson, Mendes, Blackstock, and Schmader", year: 2010,
+    title: "Turning the knots in your stomach into bows: reappraising arousal improves performance on the GRE",
+    venue: "Journal of Experimental Social Psychology, 46(1), 208–212",
+    url: "https://pubmed.ncbi.nlm.nih.gov/20161454/",
+    shapes: "Students told that nerves help scored higher on the maths section, behind the step before an exam or a game.",
+  },
+  {
+    group: "steps", authors: "Arnal, Sauvet, Leger, and colleagues", year: 2015,
+    title: "Benefits of sleep extension on sustained attention and sleep pressure before and during total sleep deprivation and recovery",
+    venue: "Sleep, 38(12), 1935–1943",
+    url: "https://pubmed.ncbi.nlm.nih.gov/26194565/",
+    shapes: "Six longer nights softened the drop in reaction time from a night without sleep, in fourteen men.",
+  },
+  {
+    group: "steps", authors: "Ritland, Simonelli, Gentili, and colleagues", year: 2019,
+    title: "Effects of sleep extension on cognitive/motor performance and motivation in military tactical athletes",
+    venue: "Sleep Medicine, 58, 48–55",
+    url: "https://pubmed.ncbi.nlm.nih.gov/31096123/",
+    shapes: "Four longer nights improved reaction time, jumping, and motivation in officer cadets of college age.",
+  },
+  {
+    group: "steps", authors: "Lastella, Halson, Vitale, and colleagues", year: 2021,
+    title: "To nap or not to nap? A systematic review evaluating napping behavior in athletes and the impact on various measures of athletic performance",
+    venue: "Nature and Science of Sleep, 13, 841–862",
+    url: "https://doi.org/10.2147/NSS.S315556",
+    shapes: "The length and hour of the short nap step.",
+  },
+  {
+    group: "steps", authors: "Meeusen, Duclos, Foster, and colleagues", year: 2013,
+    title: "Prevention, diagnosis, and treatment of the overtraining syndrome: joint consensus statement of the European College of Sport Science and the American College of Sports Medicine",
+    venue: "Medicine and Science in Sports and Exercise, 45(1), 186–205",
+    url: "https://pubmed.ncbi.nlm.nih.gov/23247672/",
+    shapes: "No single marker identifies overtraining, so strain that holds is sent to a person who can look properly.",
+  },
+  {
+    group: "steps", authors: "Gulliver, Griffiths, and Christensen", year: 2012,
+    title: "Barriers and facilitators to mental health help-seeking for young elite athletes: a qualitative study",
+    venue: "BMC Psychiatry, 12, 157",
+    url: "https://pubmed.ncbi.nlm.nih.gov/23009161/",
+    shapes: "Stigma was the largest barrier, and encouragement from people athletes already knew helped, so a trusted person comes first.",
+  },
+
   /* ---------------- reviewed for later ---------------- */
   {
     group: "later", authors: "Kölling, Schaffran, Bibbey, and colleagues", year: 2020,
@@ -379,6 +567,34 @@ const REFS = [
     venue: "Diagnostics, 16",
     url: "https://pubmed.ncbi.nlm.nih.gov/41681805/",
     shapes: "How well that screen holds up across countries.",
+  },
+  {
+    group: "later", authors: "van de Leemput, Wichers, Cramer, and colleagues", year: 2014,
+    title: "Critical slowing down as early warning for the onset and termination of depression",
+    venue: "Proceedings of the National Academy of Sciences, 111(1), 87–92",
+    url: "https://doi.org/10.1073/pnas.1312114110",
+    shapes: "The idea that mood gets slower to bounce back before it shifts, which daily check-ins could one day look for.",
+  },
+  {
+    group: "later", authors: "Smit, Helmich, Bringmann, and colleagues", year: 2025,
+    title: "Critical slowing down in momentary affect as early warning signal of impending transitions in depression",
+    venue: "Clinical Psychological Science, 13(4), 760–773",
+    url: "https://doi.org/10.1177/21677026241305136",
+    shapes: "Those signals came before a relapse in only a third of people, which is why Myaku does not use them to warn anyone.",
+  },
+  {
+    group: "later", authors: "Wilczyńska, Qi, Jaenes, and colleagues", year: 2022,
+    title: "Burnout and mental interventions among youth athletes: a systematic review and meta-analysis of the studies",
+    venue: "International Journal of Environmental Research and Public Health, 19(17), 10662",
+    url: "https://doi.org/10.3390/ijerph191710662",
+    shapes: "Cognitive behavioural and mindfulness programmes reduced most parts of burnout, though across only five studies.",
+  },
+  {
+    group: "later", authors: "Cosh, McNeil, Jeffreys, and colleagues", year: 2024,
+    title: "Athlete mental health help-seeking: a systematic review and meta-analysis of rates, barriers and facilitators",
+    venue: "Psychology of Sport and Exercise, 71, 102586",
+    url: "https://doi.org/10.1016/j.psychsport.2023.102586",
+    shapes: "What makes athletes more or less likely to ask for help.",
   },
 ];
 
@@ -416,7 +632,7 @@ ${items}
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Myaku — Works Cited</title>
-  <meta name="theme-color" content="#060708" />
+  <meta name="theme-color" content="#0f1113" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -426,7 +642,8 @@ ${items}
   <meta name="apple-mobile-web-app-title" content="Myaku" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@600;800&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" />
   <link rel="stylesheet" href="css/app.css" />
 </head>
 <!-- Generated by scripts/make-references.js. Edit the list there, not this file. -->

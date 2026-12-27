@@ -2,7 +2,7 @@
   "name": "myaku",
   "version": "0.2.0",
   "private": true,
-  "description": "Myaku — a private, athlete-owned burnout-prevention prototype.",
+  "description": "Myaku \u2014 a private, athlete-owned burnout-prevention prototype.",
   "main": "server/index.js",
   "engines": {
     "node": ">=22.5"
@@ -13,12 +13,14 @@
     "check:copy": "python scripts/check-copy.py",
     "seed": "node scripts/seed-demo.js",
     "icons": "node scripts/make-icons.js",
-    "references": "node scripts/make-references.js"
+    "references": "node scripts/make-references.js",
+    "phone": "node scripts/phone.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.127.0",
     "express": "^4.22.2",
     "express-session": "^1.19.0",
+    "qrcode": "^1.5.4",
     "web-push": "^3.6.7"
   },
   "overrides": {

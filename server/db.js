@@ -236,6 +236,32 @@ addColumn("journal_entries", "read_excluded INTEGER");
    ever covered the rating typed under an entry. Null means never asked. */
 addColumn("calibration", "journal_read INTEGER");
 
+/* Setup, version three: what the first three weeks are built from.
+   Sleep timing on school or work days and on free days, which gives social
+   jetlag and a sign of short nights before a single night is recorded. */
+addColumn("calibration", "school_bed TEXT");
+addColumn("calibration", "school_wake TEXT");
+addColumn("calibration", "free_bed TEXT");
+addColumn("calibration", "free_wake TEXT");
+/* The five scored items of the Athlete Sleep Screening Questionnaire, stored as
+   the option chosen (0 for the first), plus its two breathing questions. */
+addColumn("calibration", "sleep_q_hours INTEGER");
+addColumn("calibration", "sleep_q_satisfaction INTEGER");
+addColumn("calibration", "sleep_q_latency INTEGER");
+addColumn("calibration", "sleep_q_waking INTEGER");
+addColumn("calibration", "sleep_q_medicine INTEGER");
+addColumn("calibration", "sleep_q_snore INTEGER");
+addColumn("calibration", "sleep_q_apnea INTEGER");
+/* A normal day, answered on the same squares as the check-in, so the Life
+   channel has a starting reference from the first check-in onward. */
+addColumn("calibration", "base_load INTEGER");
+addColumn("calibration", "base_control INTEGER");
+addColumn("calibration", "base_recovery INTEGER");
+addColumn("calibration", "base_focus INTEGER");
+addColumn("calibration", "base_valence REAL");
+addColumn("calibration", "base_arousal REAL");
+
+
 db.exec(`
   /* What the athlete's weeks are made of: games, practices, travel, exams and
      deadlines. Imported from a calendar or added by hand, and never analysed for
@@ -307,6 +333,74 @@ db.exec(`
   );
 `);
 
+/* The moment the athlete chose for their check-in, said back in the reminder. */
+addColumn("reminder_prefs", "checkin_anchor TEXT");
+
+/* The daily step can be switched off on its own, without losing the other reminders. */
+addColumn("reminder_prefs", "plan_on INTEGER NOT NULL DEFAULT 1");
+
+/* Off unless the athlete turns it on, since it leaves some days blank on purpose. */
+addColumn("users", "research_mode INTEGER NOT NULL DEFAULT 0");
+
+db.exec(`
+  /* One row per day the coach had something to offer, with everything needed to ask
+     later whether it was worth offering: the evidence, the options, the chance each
+     choice had, what was picked, and what the data did next. */
+  CREATE TABLE IF NOT EXISTS plans (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    date TEXT NOT NULL,
+    status TEXT NOT NULL,
+    rule TEXT NOT NULL,
+    label TEXT,
+    level INTEGER NOT NULL DEFAULT 1,
+    severity REAL,
+    why TEXT,
+    evidence_json TEXT,
+    options_json TEXT NOT NULL,
+    primary_action TEXT NOT NULL,
+    propensity REAL,
+    hold_chance REAL NOT NULL DEFAULT 0,
+    channels_json TEXT,
+    pick TEXT,
+    pick_title TEXT,
+    picked_at TEXT,
+    picked_local TEXT,
+    remind_at TEXT,
+    done INTEGER,
+    helped INTEGER,
+    measure TEXT,
+    before_value REAL,
+    after_value REAL,
+    spread REAL,
+    effect REAL,
+    verdict TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (user_id, date)
+  );
+
+  /* A change the athlete is testing on themselves, one at a time. */
+  CREATE TABLE IF NOT EXISTS experiments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    action TEXT NOT NULL,
+    title TEXT NOT NULL,
+    how TEXT,
+    measure TEXT NOT NULL,
+    design TEXT NOT NULL,
+    start_date TEXT NOT NULL,
+    days_json TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'running',
+    verdict TEXT,
+    line TEXT,
+    before_value REAL,
+    after_value REAL,
+    effect REAL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS experiments_user ON experiments (user_id, status);
+`);
+
 /* Every table holding a user's data, in an order that satisfies the foreign keys
    when deleting. Kept here, next to the schema, so a new table cannot be added
    without somebody noticing that account deletion has to know about it. */
@@ -314,6 +408,7 @@ db.USER_TABLES = [
   "calibration", "daily_metrics", "pvt_sessions", "daily_checkins", "weekly_checkins",
   "journal_entries", "caffeine_logs", "phases", "events", "integrations", "share_links",
   "oauth_tokens", "push_subscriptions", "reminder_prefs", "reminder_log",
+  "plans", "experiments",
 ];
 
 module.exports = db;

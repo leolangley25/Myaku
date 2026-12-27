@@ -36,6 +36,20 @@ const Explain = (() => {
     return { key: "typical", word: "Typical For You", short: "Typical", tone: "good" };
   }
 
+  /* The same bands in each channel's own words. "Worse" said about a person's week
+     reads as a mark out of ten, and it said the same thing for all three channels, so a
+     tired body and a heavy week were hard to tell apart. */
+  const CHANNEL_WORDS = {
+    autonomic: { high: ["Carrying Heavy Load", "Heavy Load"], raised: ["Carrying Extra Load", "Extra Load"], low: ["Fresher Than Usual", "Fresher"] },
+    cognitive: { high: ["Much Slower Than Usual", "Much Slower"], raised: ["Slower Than Usual", "Slower"], low: ["Sharper Than Usual", "Sharper"] },
+    psychological: { high: ["Much Heavier Than Usual", "Much Heavier"], raised: ["Heavier Than Usual", "Heavier"], low: ["Lighter Than Usual", "Lighter"] },
+  };
+  function channelBand(key, z, thresholds) {
+    const b = band(z, thresholds);
+    const words = CHANNEL_WORDS[key] && CHANNEL_WORDS[key][b.key];
+    return words ? { ...b, word: words[0], short: words[1] } : b;
+  }
+
   /* Where this week sits among the weeks actually recorded. A count of real
      observations, not a percentile invented from six of them. */
   function rankSentence(points, noun = "week") {
@@ -233,7 +247,7 @@ const Explain = (() => {
   }
 
   return {
-    band, rankSentence, channelSentence, channelMeaning,
+    band, channelBand, rankSentence, channelSentence, channelMeaning,
     compare, duration, median,
     correlationSentence, chanceSentence,
     gapSentence, gapMeaning,

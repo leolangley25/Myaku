@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Myaku — More</title>
-  <meta name="theme-color" content="#060708" />
+  <meta name="theme-color" content="#0f1113" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -14,7 +14,8 @@
   <meta name="apple-mobile-web-app-title" content="Myaku" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@600;800&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" />
   <link rel="stylesheet" href="css/app.css" />
 </head>
 <body>
@@ -27,6 +28,14 @@
     <section class="section">
       <div class="section-header">Setup</div>
       <div class="group" id="setup-rows"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">Appearance</div>
+      <div class="card">
+        <div class="theme-choice" id="theme-choice" role="radiogroup" aria-label="Appearance"></div>
+        <p class="footnote secondary" style="margin-top:12px;">The reaction test looks the same in both, so your results stay comparable.</p>
+      </div>
     </section>
 
     <section class="section">
@@ -83,7 +92,7 @@
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="support">
       <div class="section-header">Support</div>
       <div class="group">
         <a class="row" href="tel:988" style="align-items:flex-start;">

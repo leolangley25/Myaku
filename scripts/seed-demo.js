@@ -1,10 +1,15 @@
 /* Myaku — demo account.
  *
- * Eight weeks of a plausible season for one athlete. The body holds up the
- * whole way through; from about week five, coursework climbs, control over it
- * falls, reaction time slows, and self-report follows. That is the pattern the
+ * Eight weeks of a plausible season for one athlete, ending today. The body holds
+ * up the whole way through; from about week five, coursework climbs, control over
+ * it falls, reaction time slows, and self-report follows. That is the pattern the
  * product exists to name, and it is invisible to anything measuring only the
  * autonomic side.
+ *
+ * Around it sits everything a real account would have: setup answers (so Life
+ * can show where the athlete started), a season calendar with a crunch week
+ * coming up, journal entries already read by a model on the machine, and a
+ * check-in moment. Re-run it to bring the dates up to today.
  *
  * Deterministic, so the demo looks the same every time it is rebuilt.
  */
@@ -69,16 +74,60 @@ const userId = Number(
     .run(NAME, EMAIL, hash).lastInsertRowid
 );
 
-db.prepare(`INSERT INTO calibration (user_id, sport, training_days, typical_bedtime,
-  baseline_training, baseline_academic, baseline_personal)
-  VALUES (?, 'Soccer', 5, '23:00', 4, 3, 3)`).run(userId);
+/* Setup as the current flow records it: who they are, their nights on school and
+   free days, the Athlete Sleep Screening Questionnaire (a mild score of 5), a
+   normal day on the check-in's own scales, and the journal counted and read. */
+db.prepare(`INSERT INTO calibration (user_id, audience, sport, training_days, season_phase,
+  typical_bedtime, wake_time, sleep_goal_minutes, setup_version,
+  baseline_training, baseline_academic, baseline_personal,
+  school_bed, school_wake, free_bed, free_wake,
+  sleep_q_hours, sleep_q_satisfaction, sleep_q_latency, sleep_q_waking, sleep_q_medicine, sleep_q_snore, sleep_q_apnea,
+  base_load, base_control, base_recovery, base_focus, base_valence, base_arousal,
+  journal_in_life, journal_read)
+  VALUES (?, 'college', 'Soccer', 5, 'inseason', '23:30', '07:00', 480, 3, 4, 3, 3,
+    '23:30', '07:00', '01:00', '09:45', 2, 1, 1, 1, 0, 0, 0,
+    5, 7, 7, 7, 0.4, 0.1, 1, 1)`).run(userId);
 
 // Labelled as demo data rather than as a Whoop connection, so nothing in the
 // app implies a real wearable is attached to this account.
 db.prepare("INSERT INTO integrations (user_id, provider, last_synced_at, rows_imported) VALUES (?, 'demo', datetime('now'), ?)")
   .run(userId, DAYS);
-db.prepare("INSERT INTO reminder_prefs (user_id, timezone) VALUES (?, ?)")
+db.prepare("INSERT INTO reminder_prefs (user_id, timezone, checkin_time, checkin_anchor) VALUES (?, ?, '20:30', 'after_dinner')")
   .run(userId, Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+
+/* ---------------- the season calendar ---------------- */
+
+/* Practice Monday to Thursday, a team lift on Tuesday mornings, and a game every
+   Saturday, alternating home and away, with the trip on the Friday before an away
+   game. Midterms sit in weeks five and six. Two weeks from today the conference
+   semifinal lands on top of an exam, a project deadline, and a flight, which is the
+   crunch week Trends should warn about. Built before the nights, so the night
+   before each trip can run short the way it does for real. */
+const T = DAYS - 1; // today
+const OPPONENTS = ["Westbrook", "Lakeview", "St. Anselm", "Northfield", "Carroll", "Ridgemont", "Bayside", "Holloway", "Crestwood", "Marion", "Eastgate", "Pinecrest"];
+const events = [];
+const addEvent = (i, kind, title, time = null, endI = null) =>
+  events.push({ date: dayKey(i), end_date: endI == null ? null : dayKey(endI), start_time: time, kind, title });
+for (let i = 0; i <= T + 28; i++) {
+  const dow = new Date(dayKey(i) + "T00:00:00").getDay();
+  const week = Math.floor(i / 7);
+  if (dow >= 1 && dow <= 4) addEvent(i, "practice", "Practice", "15:30");
+  if (dow === 2) addEvent(i, "lift", "Team Lift", "07:00");
+  if (dow === 6 && i !== T + 12) {
+    const opponent = OPPONENTS[week % OPPONENTS.length];
+    if (week % 2) {
+      addEvent(i - 1, "travel", `Bus to ${opponent}`, "13:00");
+      addEvent(i, "game", `at ${opponent}`, "13:00");
+    } else addEvent(i, "game", `vs. ${opponent}`, "19:00");
+  }
+}
+[[31, "exam", "Organic Chemistry Midterm"], [33, "exam", "Statistics Midterm"], [38, "exam", "History Midterm"],
+  [45, "deadline", "Lab Report Due"], [50, "deadline", "Problem Set 7 Due"], [T + 3, "deadline", "Problem Set 8 Due"],
+  [T + 9, "exam", "Organic Chemistry Exam 3"], [T + 10, "deadline", "Statistics Project Due"]]
+  .forEach(([i, kind, title]) => addEvent(i, kind, title, "09:00"));
+addEvent(T + 11, "travel", "Flight to Denver", "10:15", T + 12);
+addEvent(T + 12, "game", "Conference Semifinal at Denver", "13:00");
+const travelMornings = new Set(events.filter((e) => e.kind === "travel").map((e) => e.date));
 
 /* ---------------- channel A: steady body ---------------- */
 
@@ -108,12 +157,16 @@ function stampFor(i, minutesFromMidnight) {
 
 for (let i = 0; i < DAYS; i++) {
   const p = pressure(i);
-  // Sleep shortens a little under pressure, but nothing a recovery score
-  // would call alarming. The body is deliberately the boring channel.
-  const hrv = round(gauss(68 - p * 3, 5.5), 1);
-  const rhr = round(gauss(52 + p * 1.5, 2.2), 1);
-  const asleep = round(gauss(452 - p * 28, 32));
-  const efficiency = round(gauss(92 - p * 1.2, 2.4), 1);
+  /* Sleep shortens a little under pressure, but nothing a recovery score would
+     call alarming. The body is deliberately the boring channel. The drift is kept
+     inside how far one person's weekly averages usually move, because the engine
+     now knows that spread from population data and would rightly call a bigger
+     drift a change. The heart readings ease a touch, the way they do on a body that is
+     adapting. The night before a trip runs short, as it does for real. */
+  const hrv = round(gauss(68 + p * 1.2, 5.5), 1);
+  const rhr = round(gauss(52 - p * 0.7, 2.2), 1);
+  const asleep = round(gauss(452 - p * 12, 32) - (travelMornings.has(dayKey(i)) ? 38 : 0));
+  const efficiency = round(gauss(92 - p * 0.2, 1.1), 1);
 
   const morning = new Date(start);
   morning.setDate(morning.getDate() + i);
@@ -283,23 +336,52 @@ for (let i = 0; i < DAYS; i++) {
    check-in uses. The text is read only if the athlete turns reading on in the
    journal, and then only by a model on their own machine. */
 const insertJournal = db.prepare(
-  `INSERT INTO journal_entries (user_id, entry_date, content, valence, arousal, domains, word_count)
-   VALUES (?, ?, ?, ?, ?, ?, ?)`
+  `INSERT INTO journal_entries (user_id, entry_date, content, valence, arousal, domains, word_count, mode,
+     read_json, read_model, read_at)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 );
 
+/* Each entry with the rating the athlete gave it and the reading a model on their
+   machine returned, in the reader's own words: mood, energy, pressure, say, what
+   it was about, burnout signs, what lifted it, and a one-line summary. */
+const read = (mood, energy, pressure, say, about, signs, lifts, summary) =>
+  JSON.stringify({ mood, energy, pressure, say, about, signs, lifts, summary, unsafe: false });
+
 const NOTES = [
-  [6, "Good week. Legs felt heavy Thursday but the session on Saturday was the best one this month.", 0.55, 0.2, "Training"],
-  [17, "Slept badly before the away trip and still felt fine. Body seems to be handling the volume.", 0.3, -0.1, "Training,Health"],
-  [30, "Two midterms landed in the same week as a double session. Not sure how I am going to fit the reading in.", -0.45, 0.62, "School,Training"],
-  [37, "Reaction test felt slow this morning even though I slept seven and a half hours. Odd.", -0.25, 0.15, "Health"],
-  [44, "Coach said I looked a step off in the small-sided games. I felt fine physically, so that surprised me.", -0.5, 0.35, "Training,Competition"],
-  [48, "Skipped the film session to finish a problem set. First time I have chosen school over the team.", -0.6, 0.3, "School,Training"],
-  [51, "Library until one again. Recovery score still green, which does not match how my head feels at all.", -0.72, 0.48, "School"],
-  [54, "Did not want to go in today. Went anyway, but that is new and I do not love it.", -0.68, -0.3, "Training,Personal"],
+  [6, "free", "Good week. Legs felt heavy Thursday but the session on Saturday was the best one this month.", 0.55, 0.2, "Training",
+    read("good", "steady", "light", "not mentioned", ["training"], [], ["progress", "enjoyment"], "You had a good training week, and Saturday's session was the best of the month.")],
+  [10, "good", "Three good things today. Assisted the winner in the scrimmage, finished the lab report two days early, and had dinner with my sister.", 0.7, 0.35, "Training,School,Family",
+    read("very good", "energised", "light", "not mentioned", ["training", "school", "family"], [], ["pride", "progress", "support"], "You noted an assist, an early lab report, and dinner with your sister.")],
+  [17, "free", "Slept badly before the away trip and still felt fine. Body seems to be handling the volume.", 0.3, -0.1, "Training,Health",
+    read("good", "steady", "moderate", "not mentioned", ["sleep", "training"], [], [], "You slept badly before the away trip but felt your body handled the volume.")],
+  [24, "free", "Coach let me plan my own recovery days this week instead of following the sheet. Feels good to steer it myself.", 0.5, 0.1, "Training",
+    read("good", "steady", "light", "most of it", ["coach_team", "training"], [], ["support"], "Your coach let you plan your own recovery days this week.")],
+  [30, "free", "Two midterms landed in the same week as a double session. Not sure how I am going to fit the reading in.", -0.45, 0.62, "School,Training",
+    read("mixed", "wired", "heavy", "not mentioned", ["school", "training"], [], [], "Two midterms landed in the same week as a double training session.")],
+  [37, "free", "Reaction test felt slow this morning even though I slept seven and a half hours. Odd.", -0.25, 0.15, "Health",
+    read("mixed", "tired", "light", "not mentioned", ["sleep"], [], [], "Your reaction test felt slow even after seven and a half hours of sleep.")],
+  [41, "expressive", "Group project partner disappeared again and now the whole presentation is mine. Nobody asked me, and it is eating every evening this week.", -0.55, 0.45, "School",
+    read("low", "tired", "heavy", "none", ["school"], [], [], "A group presentation fell to you without a say and is taking your evenings.")],
+  [44, "performance", "Coach said I looked a step off in the small-sided games. I felt fine physically, so that surprised me.", -0.5, 0.35, "Training,Competition",
+    read("low", "steady", "moderate", "not mentioned", ["coach_team", "training"], [], [], "Your coach said you looked a step off, which surprised you since you felt fine.")],
+  [48, "free", "Skipped the film session to finish a problem set. First time I have chosen school over the team.", -0.6, 0.3, "School,Training",
+    read("low", "tired", "heavy", "some", ["school", "training", "coach_team"], [], [], "You skipped film to finish a problem set, choosing school over the team for once.")],
+  [51, "expressive", "Library until one again. Recovery score still green, which does not match how my head feels at all.", -0.72, 0.48, "School",
+    read("low", "drained", "heavy", "not mentioned", ["school", "sleep"], ["exhausted"], [], "You were in the library until one again, and your head feels worse than your score.")],
+  [52, "tomorrow", "Plan for tomorrow. Problem set before lunch, email the professor about an extension, lift at four, in bed by eleven.", 0.05, 0.2, "School,Training",
+    read("mixed", "steady", "moderate", "most of it", ["school", "training"], [], [], "You planned tomorrow around a problem set, an extension request, a lift, and bedtime.")],
+  [54, "free", "Did not want to go in today. Went anyway, but that is new and I do not love it.", -0.68, -0.3, "Training,Personal",
+    read("very low", "drained", "moderate", "not mentioned", ["training"], ["caring_less"], [], "You did not want to go to training today, which is new for you.")],
 ];
-NOTES.forEach(([i, text, valence, arousal, domains]) =>
-  insertJournal.run(userId, dayKey(i), text, valence, arousal, domains, text.trim().split(/\s+/).length)
+NOTES.forEach(([i, mode, text, valence, arousal, domains, reading]) =>
+  insertJournal.run(userId, dayKey(i), text, valence, arousal, domains, text.trim().split(/\s+/).length,
+    mode, reading, "llama3.2", `${dayKey(i)} 21:40:00`)
 );
+
+const insertEvent = db.prepare(
+  "INSERT INTO events (user_id, date, end_date, start_time, kind, title, source) VALUES (?, ?, ?, ?, ?, ?, 'ics')"
+);
+events.forEach((e) => insertEvent.run(userId, e.date, e.end_date, e.start_time, e.kind, e.title));
 
 db.prepare("INSERT INTO phases (user_id, label, start_date, end_date) VALUES (?, ?, ?, ?)")
   .run(userId, "Midterms", dayKey(29), dayKey(40));
@@ -308,6 +390,110 @@ db.prepare("INSERT INTO phases (user_id, label, start_date, end_date) VALUES (?,
 
 db.prepare("INSERT INTO share_links (user_id, token, label) VALUES (?, ?, ?)")
   .run(userId, "demoshare0001coach", "Coach Rivera");
+
+/* ---------------- steps and experiments ---------------- */
+
+/* The coach is run over the last three weeks exactly as the app would have run it, one
+   day at a time and blind to what came later, so every step in the demo is one the
+   engine really chose. The athlete's answers are made up, and so is the effect a step
+   has on the day after it, in the same way the rest of this season is. The results on
+   the What Works page are then worked out by the app from that data. */
+const coach = require("../server/coach");
+const { compute: readWeek } = require("../server/divergence");
+const bodyModel = require("../server/body");
+const schedule = require("../server/schedule");
+
+const rowsOf = (table, order) => db.prepare(`SELECT * FROM ${table} WHERE user_id = ? ORDER BY ${order}`).all(userId);
+const seasonTo = (key) => ({
+  metrics: rowsOf("daily_metrics", "date").filter((r) => r.date <= key),
+  sessions: rowsOf("pvt_sessions", "date").filter((r) => r.date <= key),
+  daily: rowsOf("daily_checkins", "date").filter((r) => r.date <= key),
+  weekly: rowsOf("weekly_checkins", "week_start").filter((r) => r.week_start <= key),
+  journal: rowsOf("journal_entries", "entry_date").filter((r) => r.entry_date <= key).map((r) => ({ ...r, reading: JSON.parse(r.read_json) })),
+});
+
+/* More sleep starts the night earlier rather than ending it later. */
+function addSleep(key, minutes) {
+  const row = db.prepare("SELECT sleep_start FROM daily_metrics WHERE user_id = ? AND date = ?").get(userId, key);
+  if (!row) return;
+  const at = new Date(row.sleep_start.replace(" ", "T"));
+  at.setMinutes(at.getMinutes() - minutes);
+  const stamp = `${at.getFullYear()}-${pad2(at.getMonth() + 1)}-${pad2(at.getDate())} ${pad2(at.getHours())}:${pad2(at.getMinutes())}`;
+  db.prepare("UPDATE daily_metrics SET sleep_minutes = sleep_minutes + ?, sleep_start = ? WHERE user_id = ? AND date = ?").run(minutes, stamp, userId, key);
+}
+const lift = (column, key, by) =>
+  db.prepare(`UPDATE daily_checkins SET ${column} = MIN(10, ${column} + ?) WHERE user_id = ? AND date = ?`).run(by, userId, key);
+const COLUMN = { recovery: "recovery_0_10", focus: "focus_0_10", control: "control_0_10", motivation: "motivation_0_10" };
+/* Which steps suit this athlete, and which do nothing for them. */
+const SUITS = new Set(["detach_hour", "earlier_lights_out", "tomorrow_list", "steady_night", "recovery_night", "renegotiate_one"]);
+
+function insertExperiment(action, startI, design) {
+  const days = coach.experimentDays({ design, start: dayKey(startI), seed: `demo-${action}` });
+  const context = coach.context({
+    ...seasonTo(dayKey(startI)), divergence: readWeek({ ...seasonTo(dayKey(startI)), today: dayKey(startI) }),
+    body: bodyModel.compute({ metrics: seasonTo(dayKey(startI)).metrics, daily: [], goalMinutes: 480 }),
+    season: null, today: dayKey(startI),
+  });
+  const option = coach.optionFor(action, context);
+  const measure = coach.TRIABLE[action].measure;
+  days.forEach((d) => { if (d.on && d.date < dayKey(T)) d.done = true; });
+  const id = db.prepare(`INSERT INTO experiments (user_id, action, title, how, measure, design, start_date, days_json)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(userId, action, option.title, option.how, measure, design, dayKey(startI), JSON.stringify(days)).lastInsertRowid;
+  return { id, days, measure, design };
+}
+
+const finished = insertExperiment("detach_hour", 32, "switch");
+finished.days.forEach((d) => d.on && lift("recovery_0_10", coach.shift(d.date, 1), 2));
+{
+  const r = coach.experimentResult(finished, seasonTo(dayKey(T)), dayKey(T));
+  db.prepare("UPDATE experiments SET status = 'done', verdict = ?, line = ?, before_value = ?, after_value = ?, effect = ? WHERE id = ?")
+    .run(r.verdict, r.line, r.before ?? null, r.after ?? null, r.effect ?? null, finished.id);
+}
+insertExperiment("tomorrow_list", T - 3, "switch");
+
+const history = [];
+const insertPlan = db.prepare(`INSERT INTO plans (user_id, date, status, rule, label, level, severity, why, evidence_json, options_json,
+  primary_action, propensity, hold_chance, channels_json, pick, pick_title, picked_local, done, helped, measure, before_value, after_value, spread, effect, verdict)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+for (let i = T - 22; i < T; i++) {
+  const today = dayKey(i);
+  const snap = seasonTo(today);
+  const calendar = events.map((e) => ({ ...e }));
+  const decision = coach.decide({
+    context: coach.context({
+      ...snap, divergence: readWeek({ ...snap, today }),
+      body: bodyModel.compute({ metrics: snap.metrics, daily: snap.daily, goalMinutes: 480 }),
+      events: calendar, season: schedule.season({ events: calendar, metrics: snap.metrics, today }),
+      caffeine: rowsOf("caffeine_logs", "date").filter((r) => r.date <= today),
+      cal: { school_bed: "23:30", school_wake: "07:00" }, today, minutes: 1230, moment: "20:30",
+    }),
+    history, seed: "demo",
+  });
+  if (decision.status !== "offered") continue;
+
+  const n = history.length;
+  const suited = decision.options.find((o) => SUITS.has(o.id)) || decision.options[0];
+  const option = n % 3 === 1 ? decision.options[0] : suited;
+  const status = n % 6 === 4 ? "offered" : "picked";
+  const done = status === "picked" && i < T - 1 ? (n % 5 === 3 ? 0 : 1) : null;
+  if (done === 1 && SUITS.has(option.id)) {
+    const next = coach.shift(today, 1);
+    if (option.measure === "sleep_minutes") addSleep(next, 24);
+    else if (COLUMN[option.measure]) lift(COLUMN[option.measure], next, 2);
+  }
+  const after = coach.outcome({ measure: option.measure, date: today, today: dayKey(T) }, seasonTo(dayKey(T))) || {};
+  const row = {
+    date: today, status, rule: decision.rule, primary: decision.primary, pick: status === "picked" ? option.id : null,
+    pickTitle: option.title, done, helped: done === 1 ? (after.verdict === "better" ? 1 : after.verdict === "worse" ? 0 : 2) : null,
+    verdict: after.verdict || null, measure: option.measure, pickedLocal: status === "picked" ? `20:${pad2(30 + (n % 4) * 5)}` : null,
+  };
+  history.push(row);
+  insertPlan.run(userId, today, status, decision.rule, decision.label, decision.level, decision.severity, decision.why,
+    JSON.stringify(decision.evidence), JSON.stringify(decision.options), decision.primary, decision.propensity, JSON.stringify(decision.channels),
+    row.pick, row.pick ? row.pickTitle : null, row.pickedLocal, row.done, row.helped, row.measure,
+    after.before ?? null, after.after ?? null, after.spread ?? null, after.effect ?? null, row.verdict);
+}
+console.log(`Steps: ${history.length}, picked ${history.filter((h) => h.pick).length}, better after ${history.filter((h) => h.done === 1 && h.verdict === "better").length}.`);
 
 /* ---------------- report ---------------- */
 
@@ -329,7 +515,12 @@ console.log(`  ${snap.metrics.length} days of wearable data`);
 console.log(`  ${snap.sessions.length} vigilance sessions`);
 console.log(`  ${snap.daily.length} daily check-ins`);
 console.log(`  ${snap.weekly.length} weekly reflections`);
-console.log(`  ${snap.journal.length} journal entries, ${snap.journal.filter((j) => j.valence != null).length} rated`);
+console.log(`  ${snap.journal.length} journal entries, ${snap.journal.filter((j) => j.valence != null).length} rated, ${snap.journal.filter((j) => j.read_json).length} read`);
+const crunch = require("../server/schedule").season({
+  events: db.prepare("SELECT * FROM events WHERE user_id = ?").all(userId), metrics: snap.metrics, today: dayKey(T),
+});
+console.log(`  ${crunch.counted} calendar events, crunch week ahead: ${crunch.next ? `${crunch.next.start} (${crunch.next.ratio}x a typical week)` : "none"}`);
+crunch.responses.forEach((r) => console.log(`    ${r.kind} nights ${r.deltaMinutes > 0 ? "+" : ""}${r.deltaMinutes} min over ${r.nights}`));
 console.log("");
 
 ["light", "medium", "heavy"].forEach((s) => {

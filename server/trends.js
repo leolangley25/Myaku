@@ -49,7 +49,9 @@ function season({ metrics = [], sessions = [], daily = [], weekly = [], journal 
     timeline.unshift({
       start,
       end: anchor,
-      state: d.state ? { key: d.state.key, name: d.state.name, tone: d.state.tone } : null,
+      /* A week a channel went quiet is named for what it was, not for what it was
+         waiting on, which only makes sense said about this week. */
+      state: d.state ? { key: d.state.key, name: d.state.key === "waiting" ? "Incomplete Week" : d.state.name, tone: d.state.tone } : null,
       confidence: d.confidence,
       z,
       gaps: {

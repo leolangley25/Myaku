@@ -380,7 +380,9 @@
   function compare(m, saved, brain) {
     const u = brain && brain.usual;
     const range = u ? `${Math.round(u.low)} to ${Math.round(u.high)} ms` : "";
-    if (!u) setFinding("Your usual range appears once there are a few weeks of earlier tests.", "");
+    /* Before there is a usual range, the server says where this test sits in the
+       athlete's first ones, so even the first test answers back. */
+    if (!u) setFinding(saved.echo || "Your usual range appears once there are a few weeks of earlier tests.", "");
     else if (m.mean > u.high) setFinding(`Slower than your usual range of ${range}.`, "warn");
     else if (m.mean < u.low) setFinding(`Faster than your usual range of ${range}.`, "good");
     else setFinding(`Inside your usual range of ${range}.`, "good");
